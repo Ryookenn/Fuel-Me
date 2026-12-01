@@ -98,3 +98,24 @@ button.connection-status{border:0;background:transparent;box-shadow:none;padding
 }
 @media(max-width:650px){.toolbar{margin-top:16px!important}.toolbar .browse-controls{margin-top:0;margin-bottom:14px}.toolbar .recipe-types{margin:12px 0!important}.toolbar .filter-bar{margin:12px 0!important;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}.toolbar .filter-bar>.chips{gap:5px;max-width:100%}.toolbar .filter-bar .chip{font-size:9px;padding:8px}.toolbar .filter-bar .surprise{font-size:9px;padding:8px;gap:4px}.toolbar .filter-bar .surprise .icon{width:12px;height:12px}.toolbar .advanced-filters{margin-top:12px}.toolbar .advanced-filters summary{min-height:40px;padding-block:8px}.results-heading{margin-top:16px}}
 .dialog-feedback button{pointer-events:auto;margin-top:10px;background:#fff;color:#173e35;min-height:44px;font-size:12px;padding:10px 14px}
+
+.food-picker, .multi-days { margin-block: 1rem; }
+.picker-options, .multi-days [data-week-days] { display:flex; flex-wrap:wrap; gap:.45rem; margin-block:.55rem; }
+.picker-options { max-height:12rem; overflow-y:auto; }
+.picker-options button { min-height:40px; }
+.multi-days { padding:.65rem .8rem; border:1px solid #d2dbd2; border-radius:14px; }
+.multi-days legend { font-weight:650; }
+.multi-days label { position:relative; margin:0; cursor:pointer; }
+.multi-days label span { display:grid; min-height:42px; align-items:center; padding:.3rem .7rem; border-radius:12px; border:1px solid #c9d5cc; }
+.multi-days input { position:absolute; opacity:0; width:1px; height:1px; }
+.multi-days input:checked + span { background:#173e35; border-color:#173e35; color:white; }
+.multi-days input:focus-visible + span { outline:3px solid #828f48; outline-offset:2px; }
+.ingredient-line output, .inventory-line output, #batch-form output { grid-column:1/-1; display:block; font-size:.86rem; color:#4e6258; }
+#batch-form .stack > label { text-transform:none; }
+#batch-preview h3, #journal-period { margin-top:.75rem; }
+.journal-table { width:100%; overflow-x:auto; }
+.journal-table table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.journal-table th, .journal-table td { text-align:right; padding:.55rem .35rem; border-bottom:1px solid #dce1da; }
+.journal-table th:first-child { text-align:left; }
+#shared-results { max-height:55vh; overflow-y:auto; margin:1rem 0; }
+@media(max-width:480px) { .quantity-summary { overflow-wrap:anywhere; } }

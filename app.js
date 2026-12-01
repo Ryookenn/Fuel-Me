@@ -1,8 +1,10 @@
+import {decimal, bothUnits, splitBatch, periodBounds, consumptionReport, normalizeSearch} from './portions-journal.js';
 import {CONFIG} from './config.js';
 import {FOODS,RECIPES} from './data.js';
 import {nutrition,targets,mealTarget,feasible,round,isoDate,weekDates,useGrams,restoredPortion,shoppingNeeds,portion,portionStep,formatQuantity,stockKey,profileStock} from './engine.js';
 const $=s=>document.querySelector(s), e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const safeURL=u=>{try{const x=new URL(u);return x.protocol==='https:'?x.href:'';}catch{return '';}};
+const catalogImage=u=>/^\.\/images\/recipes\/[a-z\d_-]+\.webp$/.test(u);
+const safeURL=u=>{try{if(catalogImage(u))return new URL(u,document.baseURI).href;const x=new URL(u);return x.protocol==='https:'?x.href:'';}catch{return '';}};
 const app=$('#app'), modal=$('#modal');
 let db,session,members=[],rows=[],foods=[],recipes=[],stock=new Set(),route='pantry',active='',search='',foodSearch='',filters=new Set(),detail=null,polling=false,editing=false;
 let day=isoDate(),slot='lunch',timer,refreshBusy=false,lastFocus=null;
@@ -11,7 +13,7 @@ const signedPhotos=new Map();
 let pantryView='available',plannerView='week',undoTask=null,writeState='À jour',unitModes={},grocery=null;
 let recipeKind='all',proteinFilter='all',sortOrder='default',visibleLimit=24;
 const labels={breakfast:'Petit déjeuner',lunch:'Déjeuner',dinner:'Dîner',snack:'Collation'};
-const num=(fd,k)=>Number(fd.get(k)||0);
+const num=(fd,k)=>decimal(fd.get(k)||0);
 const list=kind=>rows.filter(x=>x.kind===kind);
 const row=(kind,key)=>rows.find(x=>x.kind===kind&&x.key===key);
 const payload=(kind,key)=>row(kind,key)?.payload;
@@ -62,7 +64,10 @@ async function ensureProfileStock(profileId){
 function mergeRecipes(){
  const base=new Map(RECIPES.map(r=>[r.id,r]));
  for(const item of list('recipe')){
-  const initial=base.get(item.key),own=item.payload;
+  const initial=base.get(item.key),own={...item.payload};
+  if(own.photo?.startsWith('https://images.unsplash.com/photo-') && (own.photoCredit?.startsWith('Photo d’ambiance Unsplash') || own.photoPath)){
+   own.photo=initial?.photo||'';if(!own.photoPath)own.photoCredit=initial?.photoCredit||'';
+  }
   const signature=ls=>(ls||[]).map(l=>l.id).sort().join('|');
   const same=initial&&signature(initial.lines)===signature(own.lines);
   const steps=own.steps?.length?own.steps:same?initial.steps:[];
@@ -112,14 +117,14 @@ const icon=(id,cls='')=>`<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none
 const signed=n=>`${n>0?'+':''}${round(n,1)}`;
 function hydratePhotos(root){
  root.querySelectorAll('img').forEach(img=>{
-  img.onerror=()=>{img.hidden=true;};const path=img.dataset.photo;if(!path)return;
+  img.onerror=()=>{img.hidden=true;};img.onload=()=>{img.hidden=false;};const path=img.dataset.photo;if(!path)return;
   const cached=signedPhotos.get(path);if(cached&&cached.until>Date.now()){img.src=cached.url;return;}
   db.storage.from('fuel-me-photos').createSignedUrl(path,3600).then(r=>{if(!r.error){signedPhotos.set(path,{url:r.data.signedUrl,until:Date.now()+3300000});if(img.isConnected)img.src=r.data.signedUrl;}});
  });
 }
 
-function targetForm(t){return `<div class="macro-inputs">${[['p','Protéines'],['c','Glucides'],['f','Lipides']].map(([k,label])=>`<label>${label} (g / 100 g)<input name="${k}" type="number" min="0" max="100" step="any" value="${t[k]}" required></label>`).join('')}</div><label>Énergie (kcal / 100 g)<input name="kcal" type="number" min="0" max="1000" step=".1" value="${t.kcal??''}" required placeholder="Valeur kcal de l’étiquette"></label>`;}
-function macros(n){return `<div class="nutri"><div class="metric metric-energy"><span>${icon('flame')}Énergie</span><strong>${n.kcal==null?"À renseigner":round(n.kcal)}<small> kcal</small></strong></div>${[['p','Protéines'],['c','Glucides'],['f','Lipides']].map(([k,label])=>`<div class="metric metric-${k}"><span><i class="macro-dot"></i>${label}</span><strong>${round(n[k],1)}<small> g</small></strong></div>`).join('')}</div>${n.missingEnergy?.length?`<p class="notice">Kcal/100 g à compléter : ${e(n.missingEnergy.map(id=>foods.find(f=>f.id===id)?.name||id).join(', '))}. Va dans Aliments → Gérer calories et mesures.</p>`:''}`;}
+function targetForm(t){return `<div class="macro-inputs">${[['p','Protéines'],['c','Glucides'],['f','Lipides']].map(([k,label])=>`<label>${label} (g / 100 g)<input name="${k}" type="text" data-decimal inputmode="decimal" data-min="0" data-max="100" step="any" value="${t[k]}" required></label>`).join('')}</div><label>Énergie (kcal / 100 g)<input name="kcal" type="text" data-decimal inputmode="decimal" data-min="0" data-max="1000" step=".1" value="${t.kcal??''}" required placeholder="Valeur kcal de l’étiquette"></label>`;}
+function macros(n){return `<div class="nutri"><div class="metric metric-energy"><span>${icon('flame')}Énergie</span><strong>${n.kcal==null?"À renseigner":round(n.kcal)}<small> kcal</small></strong></div>${[['p','Protéines'],['c','Glucides'],['f','Lipides']].map(([k,label])=>`<div class="metric metric-${k}"><span><i class="macro-dot"></i>${label}</span><strong>${round(n[k],1)??'Inconnu'}<small> g</small></strong></div>`).join('')}</div>${n.missingEnergy?.length?`<p class="notice">Kcal/100 g à compléter : ${e(n.missingEnergy.map(id=>foods.find(f=>f.id===id)?.name||id).join(', '))}. Va dans Aliments → Gérer calories et mesures.</p>`:''}`;}
 
 function open(html){
  if(!modal.open)lastFocus=document.activeElement;
@@ -160,7 +165,7 @@ function ideas(){
  const bar=$('.filter-bar'),selects=$('.discovery-selects');bar.after(advanced);
  bar.querySelectorAll('.chip').forEach(b=>{if(!['quick','protein'].includes(b.dataset.id))advanced.append(b);});advanced.append(selects);
  if(fav)$('[data-action="random"]')?.remove();
- $('.toolbar').insertAdjacentHTML('beforeend','<div id="active-filters" class="chips"></div>');cards();
+ $('.toolbar').insertAdjacentHTML('beforeend','<div id="active-filters" class="chips"></div><button class="secondary" data-action="shared-recipes">Nos recettes partagées</button>');cards();
 }
 
 function shown(){
@@ -186,7 +191,7 @@ function cards(){
  const all=shown(),rs=all.slice(0,visibleLimit);if($('#results-count'))$('#results-count').textContent=all.length;
  $('#cards').innerHTML=rs.length?rs.map(r=>{
   const n=nutrition(r.lines,foods),fav=payload('favorite',active+'_'+r.id)?.yes;
-  return `<article class="card"><div class="card-visual">${safeURL(r.photo)?`<img src="${e(safeURL(r.photo))}" alt="Photo d’ambiance pour ${e(r.name)}" ${r.photoPath?`data-photo="${e(r.photoPath)}"`:''} loading="lazy" referrerpolicy="no-referrer">`:`<div class="card-placeholder">${icon('dish')}</div>`}<button class="favorite-button ${fav?'is-favorite':''}" data-action="favorite" data-id="${r.id}" aria-pressed="${!!fav}" aria-label="${fav?'Retirer des':'Ajouter aux'} favoris">${icon('heart')}</button><span class="time-tag">${icon('clock')}${r.prep+r.cook} min${r.rest?' + repos':''}</span></div><div class="card-body"><div class="card-kicker">${e({main:'Plat',breakfast:'Petit déjeuner',snack:'Collation'}[r.kind]||'Recette')}${n.p>=20?'<span>• Protéiné</span>':''}</div><h3>${e(r.name)}</h3>${!feasible(r,stock)?'<span class="badge">Ingrédients à prévoir</span>':''}<div class="card-nutrition"><strong>${n.kcal==null?"À renseigner":round(n.kcal)} <span>kcal</span></strong><span><b>${round(n.p)}</b> g protéines</span></div><div class="card-macros"><span><i class="dot dot-p"></i>P ${round(n.p)} g</span><span><i class="dot dot-c"></i>G ${round(n.c)} g</span><span><i class="dot dot-f"></i>L ${round(n.f)} g</span></div><button class="open primary" data-action="detail" data-id="${r.id}">Composer ma portion ${icon('arrow')}</button><small class="reference-caption">Portion de référence · valeurs estimées</small></div></article>`;
+  return `<article class="card"><div class="card-visual">${(safeURL(r.photo)||r.photoPath)?`<img ${safeURL(r.photo)?`src="${e(safeURL(r.photo))}"`:''} alt="${e(r.name)}" ${r.photoPath?`data-photo="${e(r.photoPath)}"`:''} loading="lazy" referrerpolicy="no-referrer">`:`<div class="card-placeholder">${icon('dish')}</div>`}<button class="favorite-button ${fav?'is-favorite':''}" data-action="favorite" data-id="${r.id}" aria-pressed="${!!fav}" aria-label="${fav?'Retirer des':'Ajouter aux'} favoris">${icon('heart')}</button><span class="time-tag">${icon('clock')}${r.prep+r.cook} min${r.rest?' + repos':''}</span></div><div class="card-body"><div class="card-kicker">${e({main:'Plat',breakfast:'Petit déjeuner',snack:'Collation'}[r.kind]||'Recette')}${n.p>=20?'<span>• Protéiné</span>':''}</div><h3>${e(r.name)}</h3>${!feasible(r,stock)?'<span class="badge">Ingrédients à prévoir</span>':''}<div class="card-nutrition"><strong>${n.kcal==null?"À renseigner":round(n.kcal)} <span>kcal</span></strong><span><b>${round(n.p)}</b> g protéines</span></div><div class="card-macros"><span><i class="dot dot-p"></i>P ${round(n.p)} g</span><span><i class="dot dot-c"></i>G ${round(n.c)} g</span><span><i class="dot dot-f"></i>L ${round(n.f)} g</span></div><button class="open primary" data-action="detail" data-id="${r.id}">Composer ma portion ${icon('arrow')}</button><small class="reference-caption">Portion de référence · valeurs estimées</small></div></article>`;
  }).join(''):`<div class="empty"><div class="empty-icon">${icon('dish')}</div><span class="eyebrow">ON COMMENCE PAR L’ESSENTIEL</span><h3>Ton prochain bon plat<br>commence ici.</h3><p>Choisis les aliments que tu as chez toi.<br>On s’occupe de trouver les idées.</p><button class="primary" data-action="route" data-route="pantry">${icon('plus')}Choisir mes aliments</button></div>`;
  if($('#active-filters'))$('#active-filters').innerHTML=[...filters].map(id=>`<button class="chip active" data-action="filter" data-id="${id}">${e(({protein:'Protéiné',quick:'20 min max',vegetarian:'Végétarien',nocook:'Sans cuisson',nooven:'Sans four',sweetSavory:'Sucré-salé',noWhey:'Sans whey'})[id])} ×</button>`).join('')+(proteinFilter!=='all'?`<button data-action="relax" data-id="source">Source : ${e(proteinFilter)} ×</button>`:'')+(recipeKind!=='all'?`<button data-action="relax" data-id="kind">Moment : ${e({main:'Plat',breakfast:'Petit déjeuner',snack:'Collation'}[recipeKind])} ×</button>`:'')+(search?`<button data-action="relax" data-id="search">${e(search)} ×</button>`:'');
  if(!all.length&&route==='favorites'&&!filters.size&&!search&&recipeKind==='all'&&proteinFilter==='all')$('#cards').innerHTML='<div class="empty"><h3>Tes préférés, à portée de main.</h3><p>Appuie sur le cœur d’une recette pour la retrouver ici.</p><button data-action="route" data-route="ideas">Explorer mes idées</button></div>';
@@ -220,7 +225,7 @@ function profiles(){
 
 function profileEditor(){
  const p=profile(active)||{name:name(active),sex:'f',age:'',height:'',weight:'',activity:1.4,deficit:15,sessions:0,duration:0,scale:true};
- open(`<span class="eyebrow">FAIT POUR TOI</span><h2>Ton profil, ton énergie.</h2><p class="muted">Des repères personnalisés, sans rééquilibrage automatique entre les macros.</p><form id="profile-form"><label>Prénom<input name="name" value="${e(p.name)}" maxlength="50" required></label><div class="form-grid"><label>Âge<input name="age" type="number" inputmode="numeric" min="18" max="100" value="${e(p.age)}" required></label><label>Sexe pour l’équation<select name="sex"><option value="f" ${p.sex==='f'?'selected':''}>Féminin</option><option value="m" ${p.sex==='m'?'selected':''}>Masculin</option></select></label><label>Taille (cm)<input name="height" type="number" inputmode="decimal" min="120" max="230" step=".1" value="${e(p.height)}" required></label><label>Poids (kg)<input name="weight" type="number" inputmode="decimal" min="35" max="250" step=".1" value="${e(p.weight)}" required></label></div><label>Objectif de poids facultatif (kg)<input name="goalWeight" type="number" inputmode="decimal" min="35" max="250" step=".1" value="${e(p.goalWeight||'')}"></label><label>Activité habituelle, sport compris<select name="activity">${[[1.4,'Peu actif · journée surtout assise'],[1.6,'Modérément actif · marche et sport réguliers'],[1.8,'Actif · beaucoup de mouvement et sport'],[2,'Très actif · travail physique et entraînement soutenu']].map(([v,n])=>`<option value="${v}" ${Number(p.activity)===v?'selected':''}>${n}</option>`).join('')}</select></label><div class="form-grid"><label>Séances / semaine<input type="number" name="sessions" min="0" max="14" value="${p.sessions||0}"></label><label>Minutes / séance<input type="number" name="duration" min="0" max="300" value="${p.duration||0}"></label></div><label>Déficit choisi (%)<input name="deficit" type="number" min="0" max="20" value="${p.deficit??15}" required><small>Le repère calorique en découle automatiquement. 15 % est un réglage de départ, pas une prescription.</small></label><div class="toggle-card"><div>${icon('scale')}<span><strong>J’ai une balance de cuisine</strong><small>Sinon, on utilise des mesures ménagères.</small></span></div><label class="switch"><input type="checkbox" name="scale" ${p.scale?'checked':''}><span aria-hidden="true"></span><span class="sr">J’ai une balance de cuisine</span></label></div><section class="form-section"><h3>Trois macros. Trois repères.</h3><p class="muted">Chaque quantité se calcule à partir du poids, indépendamment des calories et des autres macros.</p><div class="macro-inputs">${[['proteinRatio','Protéines',1.8,'p'],['carbRatio','Glucides',3,'c'],['fatRatio','Lipides',.8,'f']].map(([k,n,v,macro])=>`<label class="macro-field macro-${macro}"><span>${n}</span><div class="input-unit"><input name="${k}" type="number" inputmode="decimal" min=".1" max="10" step=".1" value="${p[k]??v}" required><span>g/kg</span></div></label>`).join('')}</div><small class="muted">Réglages initiaux : P 1,8 · G 3 · L 0,8 g/kg. À ajuster selon tes besoins et ton entraînement.</small></section><details class="calculation-details"><summary>Définir une macro précise en g/j</summary><p class="muted">Facultatif : la valeur remplace uniquement son propre repère. Laisse vide pour utiliser le coefficient g/kg.</p><div class="macro-inputs">${[['manualP','Protéines'],['manualC','Glucides'],['manualF','Lipides']].map(([k,n])=>`<label>${n} (g/j)<input name="${k}" type="number" min="1" max="1500" step=".1" value="${e(p[k]||'')}"></label>`).join('')}</div></details><label class="check eligibility"><input type="checkbox" name="adultEligible" ${p.adultEligible?'checked':''} required><span>Je suis adulte, hors grossesse/allaitement, sans restriction médicale connue pour cet objectif.</span></label><button class="primary">Enregistrer mes repères ${icon('check')}</button></form>`);
+ open(`<span class="eyebrow">FAIT POUR TOI</span><h2>Ton profil, ton énergie.</h2><p class="muted">Des repères personnalisés, sans rééquilibrage automatique entre les macros.</p><form id="profile-form"><label>Prénom<input name="name" value="${e(p.name)}" maxlength="50" required></label><div class="form-grid"><label>Âge<input name="age" type="number" inputmode="numeric" min="18" max="100" value="${e(p.age)}" required></label><label>Sexe pour l’équation<select name="sex"><option value="f" ${p.sex==='f'?'selected':''}>Féminin</option><option value="m" ${p.sex==='m'?'selected':''}>Masculin</option></select></label><label>Taille (cm)<input name="height" type="text" data-decimal inputmode="decimal" data-min="120" data-max="230" step=".1" value="${e(p.height)}" required></label><label>Poids (kg)<input name="weight" type="text" data-decimal inputmode="decimal" data-min="35" data-max="250" step=".1" value="${e(p.weight)}" required></label></div><label>Objectif de poids facultatif (kg)<input name="goalWeight" type="text" data-decimal inputmode="decimal" data-min="35" data-max="250" step=".1" value="${e(p.goalWeight||'')}"></label><label>Activité habituelle, sport compris<select name="activity">${[[1.4,'Peu actif · journée surtout assise'],[1.6,'Modérément actif · marche et sport réguliers'],[1.8,'Actif · beaucoup de mouvement et sport'],[2,'Très actif · travail physique et entraînement soutenu']].map(([v,n])=>`<option value="${v}" ${Number(p.activity)===v?'selected':''}>${n}</option>`).join('')}</select></label><div class="form-grid"><label>Séances / semaine<input type="text" inputmode="decimal" data-decimal name="sessions" data-min="0" data-max="14" value="${p.sessions||0}"></label><label>Minutes / séance<input type="text" inputmode="decimal" data-decimal name="duration" data-min="0" data-max="300" value="${p.duration||0}"></label></div><label>Déficit choisi (%)<input name="deficit" type="text" data-decimal inputmode="decimal" data-min="0" data-max="20" value="${p.deficit??15}" required><small>Le repère calorique en découle automatiquement. 15 % est un réglage de départ, pas une prescription.</small></label><div class="toggle-card"><div>${icon('scale')}<span><strong>J’ai une balance de cuisine</strong><small>Sinon, on utilise des mesures ménagères.</small></span></div><label class="switch"><input type="checkbox" name="scale" ${p.scale?'checked':''}><span aria-hidden="true"></span><span class="sr">J’ai une balance de cuisine</span></label></div><section class="form-section"><h3>Trois macros. Trois repères.</h3><p class="muted">Chaque quantité se calcule à partir du poids, indépendamment des calories et des autres macros.</p><div class="macro-inputs">${[['proteinRatio','Protéines',1.8,'p'],['carbRatio','Glucides',3,'c'],['fatRatio','Lipides',.8,'f']].map(([k,n,v,macro])=>`<label class="macro-field macro-${macro}"><span>${n}</span><div class="input-unit"><input name="${k}" type="text" data-decimal inputmode="decimal" data-min=".1" data-max="10" step=".1" value="${p[k]??v}" required><span>g/kg</span></div></label>`).join('')}</div><small class="muted">Réglages initiaux : P 1,8 · G 3 · L 0,8 g/kg. À ajuster selon tes besoins et ton entraînement.</small></section><details class="calculation-details"><summary>Définir une macro précise en g/j</summary><p class="muted">Facultatif : la valeur remplace uniquement son propre repère. Laisse vide pour utiliser le coefficient g/kg.</p><div class="macro-inputs">${[['manualP','Protéines'],['manualC','Glucides'],['manualF','Lipides']].map(([k,n])=>`<label>${n} (g/j)<input name="${k}" type="text" data-decimal inputmode="decimal" data-min="1" data-max="1500" step=".1" value="${e(p[k]||'')}"></label>`).join('')}</div></details><label class="check eligibility"><input type="checkbox" name="adultEligible" ${p.adultEligible?'checked':''} required><span>Je suis adulte, hors grossesse/allaitement, sans restriction médicale connue pour cet objectif.</span></label><button class="primary">Enregistrer mes repères ${icon('check')}</button></form>`);
 }
 
 function recipeDetail(rid,options={}){
@@ -229,7 +234,7 @@ function recipeDetail(rid,options={}){
  detail={rid,couple:!!options.couple,portions:options.portions||{},tab:options.tab||'portion',planKeys:options.planKeys||{},batchId:options.batchId||crypto.randomUUID()};
  const missing=r.lines.filter(l=>!stock.has(l.id)).map(l=>foods.find(f=>f.id===l.id).name);
  const plannedSlot=r.kind==='breakfast'?'breakfast':r.kind==='snack'?'snack':['lunch','dinner'].includes(slot)?slot:'lunch';
- open(`<span class="eyebrow">${e({main:'UN PLAT',breakfast:'UN PETIT DÉJEUNER',snack:'UNE COLLATION'}[r.kind]||'UNE RECETTE')} À TON GOÛT</span><h2 class="recipe-title">${e(r.name)}</h2><div class="recipe-meta"><span>${icon('clock')}Préparation ${r.prep} min</span><span>${icon('flame')}Cuisson ${r.cook} min</span>${r.rest?`<span>Repos ${r.rest>=60?round(r.rest/60,1)+' h':r.rest+' min'}</span>`:''}<span>${icon('dish')}${e(r.equipment)}</span></div>${safeURL(r.photo)?`<details class="recipe-photo"><summary>Voir la photo</summary><img class="cover" src="${e(safeURL(r.photo))}" ${r.photoPath?`data-photo="${e(r.photoPath)}"`:''} alt="Photo d’ambiance" referrerpolicy="no-referrer"><small class="photo-credit">${e(r.photoCredit)}</small></details>`:''}${missing.length?`<p class="notice">À prévoir chez ${e(name(active))} : ${e(missing.join(', '))}.</p>`:''}<div class="segmented recipe-tabs"><button data-action="recipe-tab" data-id="portion" aria-pressed="${detail.tab==='portion'}">Ma portion</button><button data-action="recipe-tab" data-id="prepare" aria-pressed="${detail.tab==='prepare'}">Préparer</button></div><div id="portion-pane" ${detail.tab!=='portion'?'hidden':''}><div class="portion-mode-note">${icon('scale')}Affichage ${profile(active)?.scale===false?'en mesures ménagères':'en unités pratiques'} · réglage de ${e(name(active))}</div>${other?`<div class="toggle-card"><div>${icon('dish')}<span><strong>À table, tous les deux</strong><small>Deux portions réglables, une préparation.</small></span></div><label class="switch"><input type="checkbox" id="couple" ${detail.couple?'checked':''}><span aria-hidden="true"></span><span class="sr">Préparer une deuxième portion</span></label></div>`:''}<div id="portion-result" aria-live="polite"></div></div><section class="recipe-preparation" id="prepare-pane" ${detail.tab!=='prepare'?'hidden':''}><span class="eyebrow">MAINTENANT, EN CUISINE</span><h3>La préparation, pas à pas.</h3>${recipeSteps(r)}${r.safetyNote?`<p class="footnote muted">${e(r.safetyNote)}</p>`:''}<p class="footnote muted">Les étapes utilisent les ingrédients affichés ci-dessus. Les temps sont indicatifs ; ajuste la cuisson selon la taille des morceaux, les portions et ton appareil.</p></section><details class="plan-section" id="schedule"><summary>Choisir la date et le repas</summary><span class="eyebrow">UNE ENVIE BIEN ORGANISÉE</span><h3>On le prévoit pour quand ?</h3><form id="plan-form"><div class="form-grid"><label>Jour<input type="date" name="date" value="${day}" required></label><label>Repas<select name="slot">${Object.entries(labels).map(([k,n])=>`<option value="${k}" ${k===plannedSlot?'selected':''}>${n}</option>`).join('')}</select></label></div><button class="accent">${icon('calendar')}Ajouter au planning</button></form></details><div class="recipe-sticky"><button class="primary" data-action="show-schedule">${icon('calendar')}Planifier ce plat</button></div><details class="recipe-tools"><summary>Personnaliser cette recette</summary><div class="stack"><button class="secondary" data-action="edit-recipe" data-id="${rid}">Modifier ingrédients et étapes</button><label class="upload-button">${icon('plus')}Choisir une photo<input id="photo-file" type="file" accept="image/*"></label>${row('recipe',rid)?`<button class="text-button danger" data-action="delete-recipe" data-id="${rid}">${RECIPES.some(x=>x.id===rid)?'Restaurer la recette initiale':'Supprimer cette recette'}</button>`:''}</div></details>`);
+ open(`<span class="eyebrow">${e({main:'UN PLAT',breakfast:'UN PETIT DÉJEUNER',snack:'UNE COLLATION'}[r.kind]||'UNE RECETTE')} À TON GOÛT</span><h2 class="recipe-title">${e(r.name)}</h2><div class="recipe-meta"><span>${icon('clock')}Préparation ${r.prep} min</span><span>${icon('flame')}Cuisson ${r.cook} min</span>${r.rest?`<span>Repos ${r.rest>=60?round(r.rest/60,1)+' h':r.rest+' min'}</span>`:''}<span>${icon('dish')}${e(r.equipment)}</span></div>${(safeURL(r.photo)||r.photoPath)?`<details class="recipe-photo"><summary>Voir la photo</summary><img class="cover" ${safeURL(r.photo)?`src="${e(safeURL(r.photo))}"`:''} ${r.photoPath?`data-photo="${e(r.photoPath)}"`:''} alt="${e(r.name)}" referrerpolicy="no-referrer"><small class="photo-credit">${e(r.photoCredit)}</small></details>`:''}${missing.length?`<p class="notice">À prévoir chez ${e(name(active))} : ${e(missing.join(', '))}.</p>`:''}<div class="segmented recipe-tabs"><button data-action="recipe-tab" data-id="portion" aria-pressed="${detail.tab==='portion'}">Ma portion</button><button data-action="recipe-tab" data-id="prepare" aria-pressed="${detail.tab==='prepare'}">Préparer</button></div><div id="portion-pane" ${detail.tab!=='portion'?'hidden':''}><div class="portion-mode-note">${icon('scale')}Grammes et équivalents en mesures ménagères</div>${other?`<div class="toggle-card"><div>${icon('dish')}<span><strong>À table, tous les deux</strong><small>Deux portions réglables, une préparation.</small></span></div><label class="switch"><input type="checkbox" id="couple" ${detail.couple?'checked':''}><span aria-hidden="true"></span><span class="sr">Préparer une deuxième portion</span></label></div>`:''}<div id="portion-result" aria-live="polite"></div></div><section class="recipe-preparation" id="prepare-pane" ${detail.tab!=='prepare'?'hidden':''}><span class="eyebrow">MAINTENANT, EN CUISINE</span><h3>La préparation, pas à pas.</h3>${recipeSteps(r)}${r.safetyNote?`<p class="footnote muted">${e(r.safetyNote)}</p>`:''}<p class="footnote muted">Les étapes utilisent les ingrédients affichés ci-dessus. Les temps sont indicatifs ; ajuste la cuisson selon la taille des morceaux, les portions et ton appareil.</p></section><details class="plan-section" id="schedule"><summary>Choisir la date et le repas</summary><span class="eyebrow">UNE ENVIE BIEN ORGANISÉE</span><h3>On le prévoit pour quand ?</h3><form id="plan-form"><div class="form-grid"><label>Jour<input type="date" name="date" value="${day}" required></label><label>Repas<select name="slot">${Object.entries(labels).map(([k,n])=>`<option value="${k}" ${k===plannedSlot?'selected':''}>${n}</option>`).join('')}</select></label></div>${weekPicker(day)}<button class="accent">${icon('calendar')}Ajouter au planning</button></form></details><div class="recipe-sticky"><button class="primary" data-action="show-schedule">${icon('calendar')}Planifier ce plat</button></div><details class="recipe-tools"><summary>Personnaliser cette recette</summary><div class="stack"><button class="secondary" data-action="edit-recipe" data-id="${rid}">Modifier ingrédients et étapes</button><label class="upload-button">${icon('plus')}Choisir une photo<input id="photo-file" type="file" accept="image/*"></label>${row('recipe',rid)?`<button class="text-button danger" data-action="delete-recipe" data-id="${rid}">${RECIPES.some(x=>x.id===rid)?'Restaurer la recette initiale':'Supprimer cette recette'}</button>`:''}</div></details>`);
  updatePortions();hydratePhotos(modal);
 }
 function recipeSteps(r){
@@ -243,14 +248,27 @@ function updatePortions(){
 }
 function renderPortions(){
  const scale=profile(active)?.scale??true;
- $('#portion-result').innerHTML=detail.results.map(a=>`<section class="portion-card"><div class="section-title"><div><span class="eyebrow">UNE PORTION POUR</span><h3>${e(name(a.id))}</h3>${payload('portion',stockKey(a.id,detail.rid))?'<small class="muted">Ta portion mémorisée</small>':''}</div><span class="badge">${scale?'Unités pratiques':'Mesures ménagères'}</span></div>${macros(a.n)}<ul class="ingredients">${a.lines.map(l=>{
+ $('#portion-result').innerHTML=detail.results.map(a=>`<section class="portion-card"><div class="section-title"><div><span class="eyebrow">UNE PORTION POUR</span><h3>${e(name(a.id))}</h3>${payload('portion',stockKey(a.id,detail.rid))?'<small class="muted">Ta portion mémorisée</small>':''}</div><span class="badge">${scale?'Unités pratiques':'Mesures ménagères'}</span></div><div class="portion-nutrition">${macros(a.n)}</div><ul class="ingredients">${a.lines.map(l=>{
   const f=foods.find(f=>f.id===l.id),grams=gramsFor(f),q=formatQuantity(l.g,f,grams);
-  return `<li><div class="ingredient-copy"><strong>${e(f.name)}</strong><small class="quantity-summary">${e(q.amount)}</small></div><div class="quantity-control"><button type="button" data-action="portion-step" data-profile="${a.id}" data-food="${l.id}" data-direction="-1" aria-label="Réduire ${e(f.name)} pour ${e(name(a.id))}">${icon('minus')}</button><label class="quantity-edit"><span class="sr">Quantité de ${e(f.name)} pour ${e(name(a.id))}, en ${e(q.unit)}</span><input class="portion-amount" type="number" inputmode="decimal" min="0" max="${grams?2000:round(2000/f.grams,2)}" step="any" value="${q.value}" data-profile="${a.id}" data-food="${l.id}" aria-label="Quantité de ${e(f.name)} pour ${e(name(a.id))}"><span class="quantity-unit">${e(q.unit)}</span></label>${scale?`<button class="unit-switch" type="button" data-action="unit" data-id="${f.id}" aria-label="Changer l’unité de ${e(f.name)}">${grams?'Mesure':'g'}</button>`:''}<button type="button" data-action="portion-step" data-profile="${a.id}" data-food="${l.id}" data-direction="1" aria-label="Augmenter ${e(f.name)} pour ${e(name(a.id))}">${icon('plus')}</button></div></li>`;
- }).join('')}</ul><small class="muted footnote">${scale?'Modifie uniquement les quantités : les macros et calories se recalculent.':'Les mesures sont des estimations. Tu peux calibrer leur équivalence dans la fiche de chaque aliment.'}</small><div class="portion-save"><button data-action="save-portion" data-id="${a.id}">${icon('check')}Mémoriser cette portion</button><button class="text-button" data-action="reset-portion" data-id="${a.id}">Portion de référence</button></div></section>`).join('');
+  return `<li><div class="ingredient-copy"><strong>${e(f.name)}</strong><small class="quantity-summary">${e(bothUnits(l.g,f))}</small></div><div class="quantity-control"><button type="button" data-action="portion-step" data-profile="${a.id}" data-food="${l.id}" data-direction="-1" aria-label="Réduire ${e(f.name)} pour ${e(name(a.id))}">${icon('minus')}</button><label class="quantity-edit"><span class="sr">Quantité de ${e(f.name)} pour ${e(name(a.id))}, en ${e(q.unit)}</span><input class="portion-amount" type="text" data-decimal inputmode="decimal" data-min="0" data-max="${grams?2000:2000/f.grams}" step="any" value="${q.value}" data-profile="${a.id}" data-food="${l.id}" aria-label="Quantité de ${e(f.name)} pour ${e(name(a.id))}"><span class="quantity-unit">${e(q.unit)}</span></label>${scale?`<button class="unit-switch" type="button" data-action="unit" data-id="${f.id}" aria-label="Changer l’unité de ${e(f.name)}">${grams?'Mesure':'g'}</button>`:''}<button type="button" data-action="portion-step" data-profile="${a.id}" data-food="${l.id}" data-direction="1" aria-label="Augmenter ${e(f.name)} pour ${e(name(a.id))}">${icon('plus')}</button></div></li>`;
+ }).join('')}</ul><small class="muted footnote">${scale?'Modifie uniquement les quantités : les macros et calories se recalculent.':'Les mesures sont des estimations. Tu peux calibrer leur équivalence dans la fiche de chaque aliment.'}</small><div class="portion-save"><button data-action="batch" data-id="${a.id}">Diviser une préparation</button><button data-action="save-portion" data-id="${a.id}">${icon('check')}Mémoriser cette portion</button><button class="text-button" data-action="reset-portion" data-id="${a.id}">Portion de référence</button></div></section>`).join('');
  if(detail.results.length===2){
   const totals=new Map();detail.results.forEach(a=>a.lines.forEach(l=>totals.set(l.id,(totals.get(l.id)||0)+l.g)));
-  $('#portion-result').innerHTML+=`<section class="panel combined-portions"><span class="eyebrow">POUR VOUS DEUX</span><h3>Le total à préparer.</h3><ul class="ingredients">${[...totals].map(([id,g])=>`<li><span>${e(foods.find(f=>f.id===id).name)}</span><strong class="quantity-summary">${e(formatQuantity(g,foods.find(f=>f.id===id),gramsFor(foods.find(f=>f.id===id))).amount)}</strong></li>`).join('')}</ul><small class="muted footnote">${scale?'Unités pratiques, avec possibilité de passer en grammes.':'Toutes les portions et le total utilisent les mesures du catalogue.'} Ce mode suit le profil de ${e(name(active))}, qui consulte la fiche.</small></section>`;
+  $('#portion-result').innerHTML+=`<section class="panel combined-portions"><span class="eyebrow">POUR VOUS DEUX</span><h3>Le total à préparer.</h3><ul class="ingredients">${[...totals].map(([id,g])=>`<li><span>${e(foods.find(f=>f.id===id).name)}</span><strong class="quantity-summary" data-total-food="${e(id)}">${e(quantityText(id,g))}</strong></li>`).join('')}</ul><small class="muted footnote">Les mesures ménagères sont approximatives.</small></section>`;
  }
+}
+function updateTypedPortion(input){
+ const {profile:id,food:foodId}=input.dataset,food=foods.find(f=>f.id===foodId);
+ const g=decimal(input.value)*(gramsFor(food)?1:food.grams);
+ if(!Number.isFinite(g)||g<0||g>2000){input.setCustomValidity('Quantité hors limites.');return;}
+ const lines=detail.portions[id],line=lines.find(l=>l.id===foodId);
+ line.g=g;
+ const result=detail.results.find(r=>r.id===id);
+ Object.assign(result,portion(lines,foods));
+ input.closest('li').querySelector('.quantity-summary').textContent=bothUnits(g,food);
+ input.closest('.portion-card').querySelector('.portion-nutrition').innerHTML=macros(result.n);
+ const total=modal.querySelector('[data-total-food="'+CSS.escape(foodId)+'"]');
+ if(total)total.textContent=bothUnits(detail.results.reduce((sum,r)=>sum+(r.lines.find(l=>l.id===foodId)?.g||0),0),food);
 }
 function changePortion(profileId,foodId,g){
  if(!Number.isFinite(g)||g<0||g>2000)throw Error('La quantité doit rester comprise entre zéro et 2 000 g par ingrédient.');
@@ -258,40 +276,39 @@ function changePortion(profileId,foodId,g){
 }
 function planner(){
  const dates=plannerView==='today'?[day]:weekDates(day),entries=list('meal').filter(x=>x.payload.profile===active),t=daily();
- const consumed=entries.filter(x=>x.payload.date===day&&x.payload.status==='consumed').reduce((s,x)=>{for(const k of ['kcal','p','c','f'])s[k]=s[k]===null||x.payload.n[k]===null?null:s[k]+x.payload.n[k];return s;},{kcal:0,p:0,c:0,f:0});
- app.innerHTML=`<section class="page-heading"><span class="eyebrow">DE LA PLACE POUR TES ENVIES</span><h1>Ta semaine.<br><em>Bien nourrie.</em></h1><p class="muted">Un peu d’organisation, beaucoup de sérénité.</p></section><div class="planner-controls">${profileSelect()}<label>Jour sélectionné<input id="plan-day" type="date" value="${day}"></label><label>Repas à préparer<select id="meal-slot">${Object.entries(labels).map(([k,n])=>`<option value="${k}" ${k===slot?'selected':''}>${n}</option>`).join('')}</select></label></div><section class="panel daily-summary"><div class="section-title"><div><span class="eyebrow">TA JOURNÉE EN UN REGARD</span><h3>${e(new Date(day+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</h3></div><span class="badge">Consommé uniquement</span></div>${macros(consumed)}${t?`<div class="daily-progress">${[['kcal','Énergie','kcal'],['p','Protéines','g'],['c','Glucides','g'],['f','Lipides','g']].map(([k,n,u])=>`<div class="progress-item progress-${k}"><div><span>${n}</span><strong>${consumed[k]==null?'?':round(consumed[k])} / ${round(t[k])} ${u}</strong></div><progress value="${Math.min(consumed[k],t[k])}" max="${t[k]}" aria-label="${n} consommés"></progress><small>${consumed[k]==null?'À compléter':t[k]-consumed[k]>=0?'Reste '+round(t[k]-consumed[k]):'Dépassé de '+round(consumed[k]-t[k])} ${u}</small></div>`).join('')}</div>`:'<p class="muted">Complète ton profil pour voir tes repères journaliers.</p>'}<div class="summary-actions"><button class="primary" data-action="catalog">${icon('dish')}Choisir un plat</button><button class="secondary" data-action="manual-meal">${icon('plus')}Autre repas ou collation</button></div></section><div class="week-heading"><div class="segmented"><button data-action="planner-view" data-id="today" aria-pressed="${plannerView==='today'}">Aujourd’hui</button><button data-action="planner-view" data-id="week" aria-pressed="${plannerView==='week'}">Semaine</button></div><button class="primary" data-action="shopping">${icon('pantry')}Préparer mes courses</button><div class="week-navigation"><button class="icon-button" data-action="week" data-direction="-1" aria-label="Semaine précédente">${icon('chevron','rotate')}</button><span>${e(new Date(dates[0]+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))} — ${e(new Date(dates[dates.length-1]+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))}</span><button class="icon-button" data-action="week" data-direction="1" aria-label="Semaine suivante">${icon('chevron')}</button></div></div><div class="week">${dates.map(d=>`<article class="day ${d===day?'day-selected':''}"><div class="day-heading"><span>${e(new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long'}))}</span><strong>${e(new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))}</strong></div>${entries.filter(x=>x.payload.date===d).sort((a,b)=>Object.keys(labels).indexOf(a.payload.slot)-Object.keys(labels).indexOf(b.payload.slot)).map(x=>`<div class="entry ${x.payload.status==='consumed'?'entry-consumed':''}"><span class="eyebrow">${labels[x.payload.slot]}</span><p><strong>${e(x.payload.name)}</strong></p><small>${x.payload.n.kcal==null?'?':round(x.payload.n.kcal)} kcal · ${round(x.payload.n.p)} g protéines</small><div class="entry-actions"><button class="text-button" data-action="meal-transfer" data-id="${x.key}" data-mode="duplicate">Dupliquer</button><button class="text-button" data-action="meal-transfer" data-id="${x.key}" data-mode="move">Déplacer</button><button class="text-button" data-action="meal-show" data-id="${x.key}">Ma portion</button><button class="consume-button ${x.payload.status==='consumed'?'is-consumed':''}" data-action="meal-toggle" data-id="${x.key}">${icon('check')}${x.payload.status==='consumed'?'Consommé':'Valider'}</button><button class="icon-button danger" data-action="meal-delete" data-id="${x.key}" aria-label="Supprimer ce repas">${icon('close')}</button></div></div>`).join('')||`<div class="day-empty">${icon('plus')}À toi de composer.</div>`}</article>`).join('')}</div>`;
+ const consumed=consumptionReport(entries,active,day,day).totals;
+ app.innerHTML=`<section class="page-heading"><span class="eyebrow">DE LA PLACE POUR TES ENVIES</span><h1>Ta semaine.<br><em>Bien nourrie.</em></h1><p class="muted">Un peu d’organisation, beaucoup de sérénité.</p></section><div class="planner-controls">${profileSelect()}<label>Jour sélectionné<input id="plan-day" type="date" value="${day}"></label><label>Repas à préparer<select id="meal-slot">${Object.entries(labels).map(([k,n])=>`<option value="${k}" ${k===slot?'selected':''}>${n}</option>`).join('')}</select></label></div><section class="panel daily-summary"><div class="section-title"><div><span class="eyebrow">TA JOURNÉE EN UN REGARD</span><h3>${e(new Date(day+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</h3></div><span class="badge">Consommé uniquement</span></div>${macros(consumed)}${t?`<div class="daily-progress">${[['kcal','Énergie','kcal'],['p','Protéines','g'],['c','Glucides','g'],['f','Lipides','g']].map(([k,n,u])=>`<div class="progress-item progress-${k}"><div><span>${n}</span><strong>${consumed[k]==null?'?':round(consumed[k])} / ${round(t[k])} ${u}</strong></div><progress value="${Math.min(consumed[k],t[k])}" max="${t[k]}" aria-label="${n} consommés"></progress><small>${consumed[k]==null?'À compléter':t[k]-consumed[k]>=0?'Reste '+round(t[k]-consumed[k]):'Dépassé de '+round(consumed[k]-t[k])} ${u}</small></div>`).join('')}</div>`:'<p class="muted">Complète ton profil pour voir tes repères journaliers.</p>'}<div class="summary-actions"><button class="secondary" data-action="journal">${icon('calendar')}Mon historique</button><button class="primary" data-action="catalog">${icon('dish')}Choisir un plat</button><button class="secondary" data-action="manual-meal">${icon('plus')}Autre repas ou collation</button></div></section><div class="week-heading"><div class="segmented"><button data-action="planner-view" data-id="today" aria-pressed="${plannerView==='today'}">Aujourd’hui</button><button data-action="planner-view" data-id="week" aria-pressed="${plannerView==='week'}">Semaine</button></div><button class="primary" data-action="shopping">${icon('pantry')}Préparer mes courses</button><div class="week-navigation"><button class="icon-button" data-action="week" data-direction="-1" aria-label="Semaine précédente">${icon('chevron','rotate')}</button><span>${e(new Date(dates[0]+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))} — ${e(new Date(dates[dates.length-1]+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))}</span><button class="icon-button" data-action="week" data-direction="1" aria-label="Semaine suivante">${icon('chevron')}</button></div></div><div class="week">${dates.map(d=>`<article class="day ${d===day?'day-selected':''}"><div class="day-heading"><span>${e(new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long'}))}</span><strong>${e(new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))}</strong></div>${entries.filter(x=>x.payload.date===d).sort((a,b)=>Object.keys(labels).indexOf(a.payload.slot)-Object.keys(labels).indexOf(b.payload.slot)).map(x=>`<div class="entry ${x.payload.status==='consumed'?'entry-consumed':''}"><span class="eyebrow">${labels[x.payload.slot]}</span><p><strong>${e(x.payload.name)}</strong></p><small>${x.payload.n.kcal==null?'?':round(x.payload.n.kcal)} kcal · ${round(x.payload.n.p)} g protéines</small><div class="entry-actions"><button class="text-button" data-action="meal-transfer" data-id="${x.key}" data-mode="duplicate">Dupliquer</button><button class="text-button" data-action="meal-transfer" data-id="${x.key}" data-mode="move">Déplacer</button><button class="text-button" data-action="meal-show" data-id="${x.key}">Ma portion</button><button class="consume-button ${x.payload.status==='consumed'?'is-consumed':''}" data-action="meal-toggle" data-id="${x.key}">${icon('check')}${x.payload.status==='consumed'?'Consommé':'Valider'}</button><button class="icon-button danger" data-action="meal-delete" data-id="${x.key}" aria-label="Supprimer ce repas">${icon('close')}</button></div></div>`).join('')||`<div class="day-empty">${icon('plus')}À toi de composer.</div>`}</article>`).join('')}</div>`;
 }
 
 function catalogResults(q){$('#catalog-results').innerHTML=recipes.filter(r=>r.name.toLocaleLowerCase('fr').includes(q.toLocaleLowerCase('fr'))).map(r=>`<button data-action="detail" data-id="${r.id}">${e(r.name)} · ${r.prep+r.cook} min ${feasible(r,stock)?'✓':'· ingrédients à prévoir'}</button>`).join('')||'<p>Aucun plat trouvé.</p>';}
 function manualMeal(){
  draftLines=[];
- open(`<span class="eyebrow">CHAQUE INGRÉDIENT COMPTE</span><h2>Un autre repas ?</h2><p class="muted">Ajoute les aliments consommés et leurs quantités. Les macros et les calories sont calculées à partir de ces ingrédients.</p><form id="manual-form"><label>Nom<input name="name" maxlength="100" required placeholder="Mon petit déjeuner, ma collation…"></label><div class="form-grid"><label>Date<input type="date" name="date" value="${day}" required></label><label>Moment<select name="slot">${Object.entries(labels).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label></div><div id="draft-lines"></div><div id="draft-nutrition"></div><button type="button" data-action="add-line">${icon('plus')}Un ingrédient</button><label class="check"><input type="checkbox" name="consumed" checked>Déjà consommé</label><button class="primary">Enregistrer ce repas ${icon('check')}</button></form>`);renderDraft();
+ open(`<span class="eyebrow">CHAQUE INGRÉDIENT COMPTE</span><h2>Un autre repas ?</h2><p class="muted">Ajoute les aliments consommés et leurs quantités. Les macros et les calories sont calculées à partir de ces ingrédients.</p><form id="manual-form"><label>Nom<input name="name" maxlength="100" required placeholder="Mon petit déjeuner, ma collation…"></label><div class="form-grid"><label>Date<input type="date" name="date" value="${day}" required></label><label>Moment<select name="slot">${Object.entries(labels).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label></div><div id="draft-lines"></div><div id="draft-nutrition"></div>${ingredientPicker()}<label class="check"><input type="checkbox" name="consumed" checked>Déjà consommé</label><div id="manual-days" hidden>${weekPicker(day)}</div><button class="primary">Enregistrer ce repas ${icon('check')}</button></form>`);renderDraft();
 }
 
 function foodEditor(id){
  const f=foods.find(f=>f.id===id)||{id:'',name:'',kcal:null,p:0,c:0,f:0,grams:100,step:.5,unit:'portion',category:'Autres',source:'Étiquette personnelle'};
- open(`<span class="eyebrow">TON CATALOGUE, À TA MAIN</span><h2>${id?'Ajuster':'Ajouter'} un aliment.</h2>${!id?`<label>Ou modifier un aliment existant<select id="food-edit-select"><option value="">Un nouvel aliment…</option>${foods.map(x=>`<option value="${x.id}">${e(x.name)}</option>`).join('')}</select></label>`:''}<form id="food-form" data-id="${e(f.id)}"><label>Nom et état<input name="name" value="${e(f.name)}" placeholder="Riz sec, lentilles cuites…" maxlength="100" required></label><label>Catégorie<select name="category">${[...new Set(foods.map(x=>x.category).concat('Autres'))].map(c=>`<option ${c===f.category?'selected':''}>${e(c)}</option>`).join('')}</select></label><div class="form-section"><h3>Les macros pour 100 g.</h3><p class="muted">Recopie les protéines, glucides et lipides de ton étiquette.</p>${targetForm(f,'','food')}<p class="source-note">${e(f.source||'Valeurs saisies manuellement')}${f.sourceNote?'<br>'+e(f.sourceNote):''}${safeURL(f.sourceURL)?`<br><a href="${e(safeURL(f.sourceURL))}" target="_blank" rel="noopener noreferrer">Consulter la source</a>`:''}</p><small class="muted">Calories et macros sont recopiées séparément pour 100 g, dans le même état (sec, cru, cuit ou égoutté). Aucune conversion 4/4/9 n’est utilisée.</small></div><label>Nom d’une mesure sans balance<input name="unit" value="${e(f.unit)}" placeholder="cuillère à soupe, tranche, pièce…" required maxlength="50"></label><div class="form-grid"><label>Grammes par mesure<input name="grams" type="number" min=".1" max="2000" step=".1" value="${f.grams}" required></label><label>Pas de mesure<select name="step">${[.25,.5,1].map(v=>`<option value="${v}" ${Number(f.step)===v?'selected':''}>${v===.25?'Quart':v===.5?'Demi':'Entier'}</option>`).join('')}</select></label></div><small class="muted">Utilise « pièce » pour un aliment indivisible comme l’œuf ou le wrap.</small><label>Source / marque<input name="source" value="${e(f.source)}" maxlength="200" required></label><button class="primary">Enregistrer cet aliment ${icon('check')}</button></form>`);
+ open(`<span class="eyebrow">TON CATALOGUE, À TA MAIN</span><h2>${id?'Ajuster':'Ajouter'} un aliment.</h2>${!id?`<label>Ou modifier un aliment existant<select id="food-edit-select"><option value="">Un nouvel aliment…</option>${foods.map(x=>`<option value="${x.id}">${e(x.name)}</option>`).join('')}</select></label>`:''}<form id="food-form" data-id="${e(f.id)}"><label>Nom et état<input name="name" value="${e(f.name)}" placeholder="Riz sec, lentilles cuites…" maxlength="100" required></label><label>Catégorie<select name="category">${[...new Set(foods.map(x=>x.category).concat('Autres'))].map(c=>`<option ${c===f.category?'selected':''}>${e(c)}</option>`).join('')}</select></label><div class="form-section"><h3>Les macros pour 100 g.</h3><p class="muted">Recopie les protéines, glucides et lipides de ton étiquette.</p>${targetForm(f,'','food')}<p class="source-note">${e(f.source||'Valeurs saisies manuellement')}${f.sourceNote?'<br>'+e(f.sourceNote):''}${safeURL(f.sourceURL)?`<br><a href="${e(safeURL(f.sourceURL))}" target="_blank" rel="noopener noreferrer">Consulter la source</a>`:''}</p><small class="muted">Calories et macros sont recopiées séparément pour 100 g, dans le même état (sec, cru, cuit ou égoutté). Aucune conversion 4/4/9 n’est utilisée.</small></div><label>Nom d’une mesure sans balance<input name="unit" value="${e(f.unit)}" placeholder="cuillère à soupe, tranche, pièce…" required maxlength="50"></label><div class="form-grid"><label>Grammes par mesure<input name="grams" type="text" data-decimal inputmode="decimal" data-min=".1" data-max="2000" step=".1" value="${f.grams}" required></label><label>Pas de mesure<select name="step">${[.25,.5,1].map(v=>`<option value="${v}" ${Number(f.step)===v?'selected':''}>${v===.25?'Quart':v===.5?'Demi':'Entier'}</option>`).join('')}</select></label></div><small class="muted">Utilise « pièce » pour un aliment indivisible comme l’œuf ou le wrap.</small><label>Source / marque<input name="source" value="${e(f.source)}" maxlength="200" required></label><button class="primary">Enregistrer cet aliment ${icon('check')}</button></form>`);
 }
 
 let draftLines=[];
 function recipeEditor(id){
  const r=recipes.find(r=>r.id===id)||{id:'',name:'',kind:'main',prep:10,cook:15,rest:0,equipment:'Plaques',lines:[],steps:[],tags:[],photo:'',photoCredit:''};
  draftLines=r.lines.map(l=>({...l}));
- open(`<span class="eyebrow">À TA FAÇON</span><h2>${id?'Modifier':'Créer'} ta recette.</h2><form id="recipe-form" data-id="${r.id}"><label>Nom<input name="name" maxlength="100" value="${e(r.name)}" required></label><label>Moment<select name="kind">${[['main','Plat'],['breakfast','Petit déjeuner'],['snack','Collation']].map(([key,label])=>`<option value="${key}" ${r.kind===key?'selected':''}>${label}</option>`).join('')}</select></label><div class="form-grid"><label>Préparation (min)<input name="prep" type="number" min="0" max="180" value="${r.prep}" required></label><label>Cuisson (min)<input name="cook" type="number" min="0" max="300" value="${r.cook}" required></label></div><label>Repos au frais (min)<input name="rest" type="number" min="0" max="1440" value="${r.rest||0}"></label><label>Équipement<select name="equipment">${['Plaques','Sans cuisson','Petit four','Micro-ondes','Mixeur','Plaques + micro-ondes','Plaques + mixeur'].map(v=>`<option ${r.equipment===v?'selected':''}>${v}</option>`).join('')}</select></label><p class="muted">Ingrédients pour une personne. Ajoute aussi les sauces, l’huile et les garnitures réellement utilisées.</p><div id="draft-lines"></div><div id="draft-nutrition"></div><button type="button" data-action="add-line">${icon('plus')}Un ingrédient</button><label>Préparation détaillée · une étape par ligne<textarea name="steps" rows="8" maxlength="15000" required placeholder="Prépare les ingrédients…&#10;Fais cuire…&#10;Assemble et sers…">${e((r.steps||[]).join('\n'))}</textarea></label><label class="check"><input type="checkbox" name="sweetSavory" ${r.tags?.includes('sweet-savory')?'checked':''}>Recette sucrée-salée</label><label>URL photo HTTPS, facultative<input name="photo" type="url" value="${e(r.photo)}"></label><label>Crédit photo<input name="photoCredit" value="${e(r.photoCredit)}" maxlength="200"></label><button class="primary">Enregistrer la recette ${icon('check')}</button></form>`);renderDraft();
+ open(`<span class="eyebrow">À TA FAÇON</span><h2>${id?'Modifier':'Créer'} ta recette.</h2><form id="recipe-form" data-id="${r.id}"><label>Nom<input name="name" maxlength="100" value="${e(r.name)}" required></label><label>Moment<select name="kind">${[['main','Plat'],['breakfast','Petit déjeuner'],['snack','Collation']].map(([key,label])=>`<option value="${key}" ${r.kind===key?'selected':''}>${label}</option>`).join('')}</select></label><div class="form-grid"><label>Préparation (min)<input name="prep" type="text" inputmode="decimal" data-decimal data-min="0" data-max="180" value="${r.prep}" required></label><label>Cuisson (min)<input name="cook" type="text" inputmode="decimal" data-decimal data-min="0" data-max="300" value="${r.cook}" required></label></div><label>Repos au frais (min)<input name="rest" type="text" inputmode="decimal" data-decimal data-min="0" data-max="1440" value="${r.rest||0}"></label><label>Équipement<select name="equipment">${['Plaques','Sans cuisson','Petit four','Micro-ondes','Mixeur','Plaques + micro-ondes','Plaques + mixeur'].map(v=>`<option ${r.equipment===v?'selected':''}>${v}</option>`).join('')}</select></label><p class="muted">Ingrédients pour une personne. Ajoute aussi les sauces, l’huile et les garnitures réellement utilisées.</p><div id="draft-lines"></div><div id="draft-nutrition"></div>${ingredientPicker()}<label>Préparation détaillée · une étape par ligne<textarea name="steps" rows="8" maxlength="15000" required placeholder="Prépare les ingrédients…&#10;Fais cuire…&#10;Assemble et sers…">${e((r.steps||[]).join('\n'))}</textarea></label><label class="check"><input type="checkbox" name="sweetSavory" ${r.tags?.includes('sweet-savory')?'checked':''}>Recette sucrée-salée</label>${!r.id?'<label>Ta photo du plat (facultatif)<input type="file" name="recipePhoto" accept="image/*"></label>':''}<label>URL photo HTTPS, facultative<input name="photo" type="url" value="${catalogImage(r.photo)?'':e(r.photo)}"></label><label>Crédit photo<input name="photoCredit" value="${e(r.photoCredit)}" maxlength="200"></label><button class="primary">Enregistrer la recette ${icon('check')}</button></form>`);renderDraft();
 }
 
 function renderDraft(){
  const scale=profile(active)?.scale??true;
  $('#draft-lines').innerHTML=draftLines.map((l,i)=>{
   const food=foods.find(f=>f.id===l.id),q=formatQuantity(l.g,food,scale);
-  return `<div class="ingredient-line section"><label><span class="sr">Aliment</span><select class="draft-food" data-index="${i}">${foods.map(f=>`<option value="${f.id}" ${l.id===f.id?'selected':''}>${e(f.name)}</option>`).join('')}</select></label><label class="draft-quantity">${e(q.unit)}<input class="draft-g" data-index="${i}" type="number" min=".01" step="any" value="${q.value}" required></label><button type="button" data-action="remove-line" data-index="${i}" aria-label="Retirer cet ingrédient">${icon('close')}</button></div>`;
- }).join('');refreshDraftNutrition();
+  return `<div class="ingredient-line section"><label><span class="sr">Aliment</span><select class="draft-food" data-index="${i}">${foods.map(f=>`<option value="${f.id}" ${l.id===f.id?'selected':''}>${e(f.name)}</option>`).join('')}</select></label><label class="draft-quantity">${e(q.unit)}<input class="draft-g" data-index="${i}" type="text" data-decimal inputmode="decimal" data-min=".01" step="any" value="${q.value}" required></label><button type="button" data-action="remove-line" data-index="${i}" aria-label="Retirer cet ingrédient">${icon('close')}</button><output>${e(bothUnits(l.g,food))}</output></div>`;
+ }).join('');refreshDraftNutrition();renderIngredientOptions($('#ingredient-search')?.value||'');
 }
 
 function refreshDraftNutrition(){if($('#draft-nutrition'))$('#draft-nutrition').innerHTML=draftLines.length?macros(nutrition(draftLines.filter(l=>Number.isFinite(l.g)&&l.g>0),foods)):'<p class="muted">Les valeurs de la portion apparaîtront ici.</p>';}
-async function uploadPhoto(file){
+async function storeRecipePhoto(file){
  if(!file)return;assertOnline();if(file.size>20*1024*1024)throw Error('Photo trop volumineuse (20 Mo maximum avant compression).');
- const rid=detail.rid,r=recipes.find(r=>r.id===rid);
  const url=URL.createObjectURL(file);let blob;
  try{
   const img=new Image();img.src=url;await img.decode();const factor=Math.min(1,1200/Math.max(img.width,img.height));
@@ -301,7 +318,13 @@ async function uploadPhoto(file){
  if(!blob||blob.size>5*1024*1024)throw Error('Impossible de compresser cette photo sous 5 Mo.');
  const path=CONFIG.space+'/'+crypto.randomUUID()+'.jpg';
  checked(await db.storage.from('fuel-me-photos').upload(path,blob,{contentType:'image/jpeg',upsert:false}));
- try{await save('recipe',rid,{...r,photoPath:path,photoCredit:'Votre photo personnelle',photo:r.photo||'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=900'});}
+ return path;
+}
+async function uploadPhoto(file){
+ if(!file)return;
+ const rid=detail.rid,r=recipes.find(r=>r.id===rid);
+ const path=await storeRecipePhoto(file);
+ try{await save('recipe',rid,{...r,photoPath:path,photoCredit:'Votre photo personnelle',photo:r.photo||''});}
  catch(err){await db.storage.from('fuel-me-photos').remove([path]);throw err;}
  if(r.photoPath)await db.storage.from('fuel-me-photos').remove([r.photoPath]);
  await reload();recipeDetail(rid);toast('Photo enregistrée.');
@@ -314,6 +337,16 @@ document.addEventListener('click',async ev=>{
  const asyncAction=['refresh','logout','favorite','stock','clear-stock','delete-recipe','meal-toggle','meal-delete'].includes(a);
  try{
   if(asyncAction){b.disabled=true;b.setAttribute('aria-busy','true');}
+  if(a==='journal'){showJournal('week',day);return;}
+  if(a==='batch'){batchScreen(b.dataset.id);return;}
+  if(a==='multiply-batch'){prefillBatch();return;}
+  if(a==='batch-back'){recipeDetail(detail.rid,detail);return;}
+  if(a==='add-found'){
+   const f=foods.find(x=>x.id===id);
+   if(f&&!draftLines.some(l=>l.id===id)){draftLines.push({id,g:f.grams});renderDraft();}
+   const search=$('#ingredient-search');search.value='';renderIngredientOptions('');search.focus();return;
+  }
+  if(a==='shared-recipes'){showSharedRecipes();return;}
   if(await actionV4(a,b))return;
   if(a==='close')close();
   else if(a==='route'){route=b.dataset.route;render();window.scrollTo({top:0});}
@@ -346,38 +379,47 @@ document.addEventListener('click',async ev=>{
    if(!confirm('Supprimer ce plat personnel ou restaurer la version initiale ? Les repas déjà planifiés restent conservés.'))return;
    const oldPhoto=payload('recipe',id)?.photoPath;await remove('recipe',id);if(oldPhoto)checked(await db.storage.from('fuel-me-photos').remove([oldPhoto]));close();await reload();render();
   }
-  else if(a==='add-line'){draftLines.push({id:foods[0].id,g:100});renderDraft();}
   else if(a==='remove-line'){draftLines.splice(Number(b.dataset.index),1);renderDraft();}
   else if(a==='catalog'){open('<h2>Choisir un plat pour plus tard</h2><p>Tout le catalogue est accessible pour planifier, même si des ingrédients manquent.</p><label>Rechercher<input id="catalog-search" type="search" placeholder="Nom du plat…"></label><div id="catalog-results" class="stack section"></div>');catalogResults('');}
   else if(a==='manual-meal')manualMeal();
   else if(a==='meal-toggle'){const p=payload('meal',id);await save('meal',id,{...p,status:p.status==='consumed'?'planned':'consumed'});planner();}
-  else if(a==='meal-delete'){const old=payload('meal',id);await write(()=>remove('meal',id));planner();offerUndo('Repas retiré.',async()=>{if(row('meal',id))throw Error('Ce repas a déjà été rétabli.');await save('meal',id,old);planner();});}
+  else if(a==='meal-delete'){const old=payload('meal',id);await write(()=>remove('meal',id));planner();offerUndo(old.status==='consumed'?'Repas retiré du planning et de ton historique.':'Repas retiré.',async()=>{if(row('meal',id))throw Error('Ce repas a déjà été rétabli.');await save('meal',id,old);planner();});}
   else if(a==='meal-show'){
-   const p=payload('meal',id);open(`<h2>${e(p.name)}</h2><p>${e(name(p.profile))} · ${e(p.date)} · ${labels[p.slot]}</p>${macros(p.n)}<ul class="ingredients">${(p.lines||[]).map(l=>`<li><span>${e(l.name)}</span><span>${e(formatQuantity(l.g,l.measure||foods.find(f=>f.id===l.id)||{grams:100,unit:'portion',step:.5},useGrams(l.measure||foods.find(f=>f.id===l.id)||{},profile(active)?.scale??true)).amount)}</span></li>`).join('')}</ul><small>Macros et quantités enregistrées lors de la planification. ${p.nutritionVersion>=4?'Énergie additionnée depuis les kcal/100 g des ingrédients.':'Ancien repas : valeurs historiques conservées. Replanifie-le pour utiliser les kcal/100 g.'}</small>${p.steps?.length?'<h3>Préparation</h3>'+recipeSteps({steps:p.steps}):''}`);
+   const p=payload('meal',id);open(`<h2>${e(p.name)}</h2><p>${e(name(p.profile))} · ${e(p.date)} · ${labels[p.slot]}</p>${macros(p.n)}<ul class="ingredients">${(p.lines||[]).map(l=>`<li><span>${e(l.name)}</span><span>${e(bothUnits(l.g,l.measure||foods.find(f=>f.id===l.id)||{grams:100,unit:'portion',step:.5}))}</span></li>`).join('')}</ul><small>Macros et quantités enregistrées lors de la planification. ${p.nutritionVersion>=4?'Énergie additionnée depuis les kcal/100 g des ingrédients.':'Ancien repas : valeurs historiques conservées. Replanifie-le pour utiliser les kcal/100 g.'}</small>${p.steps?.length?'<h3>Préparation</h3>'+recipeSteps({steps:p.steps}):''}`);
   }
  }catch(err){fail(err);}finally{if(b.isConnected){b.disabled=false;b.removeAttribute('aria-busy');}}
 });
 document.addEventListener('input',ev=>{
  const t=ev.target;
- const form=t.closest?.('form');
+ if(t.matches('[data-decimal]'))validateDecimal(t);
+ if(t.matches('.portion-amount') && t.value.trim() && t.validity.valid)updateTypedPortion(t);
+ if(t.id==='ingredient-search')renderIngredientOptions(t.value);
+ if(t.matches('[data-batch-food]')||t.id==='batch-count')updateBatchPreview();
+ if(t.matches('.inventory-line input')) {
+  const f=foods.find(f=>'qty_'+f.id===t.name), g=decimal(t.value)*Number(t.dataset.factor);
+  t.parentElement.querySelector('output').textContent=Number.isFinite(g)?bothUnits(g,f):'';
+ }
  if(t.id==='recipe-search'){search=t.value;visibleLimit=24;cards();}
  if(t.id==='food-search'){foodSearch=t.value;foodList();}
+ if(t.id==='shared-search')sharedResults(t.value);
  if(t.id==='catalog-search')catalogResults(t.value);
- if(t.classList.contains('draft-g')){const line=draftLines[Number(t.dataset.index)],f=foods.find(f=>f.id===line.id);line.g=Number(t.value)*(profile(active)?.scale===false?f.grams:1);refreshDraftNutrition();}
+ if(t.classList.contains('draft-g')){const line=draftLines[Number(t.dataset.index)],f=foods.find(f=>f.id===line.id);line.g=decimal(t.value)*(profile(active)?.scale===false?f.grams:1);t.closest('.ingredient-line').querySelector('output').textContent=Number.isFinite(line.g)?bothUnits(line.g,f):'';refreshDraftNutrition();}
 });
 document.addEventListener('change',async ev=>{
  const t=ev.target;
  try{
+  if(t.name==='date' && t.form?.querySelector('[data-week-days]') && t.value)updateWeekDays(t.form,t.value);
+  if(t.id==='journal-period' || t.id==='journal-date'){if($('#journal-date').value)showJournal($('#journal-period').value,$('#journal-date').value);}
   if(t.id==='active-profile'||t.id==='global-profile'){active=t.value;localStorage.setItem('fuel-profile',active);await ensureProfileStock(active);stock=profileStock(foods,rows,active);visibleLimit=24;render();}
   if(t.id==='plan-day'){day=t.value||isoDate();planner();}
+  if(t.name==='consumed' && $('#manual-days'))$('#manual-days').hidden=t.checked;
   if(t.id==='meal-slot'){slot=t.value;planner();}
   if(t.id==='food-edit-select'&&t.value)foodEditor(t.value);
   if(t.classList.contains('draft-food')){draftLines[Number(t.dataset.index)].id=t.value;renderDraft();}
   if(t.id==='protein-filter'){proteinFilter=t.value;visibleLimit=24;cards();}
   if(t.id==='recipe-sort'){sortOrder=t.value;visibleLimit=24;cards();}
-  if(t.classList.contains('portion-amount')){
-   const food=foods.find(f=>f.id===t.dataset.food),g=Number(t.value)*(gramsFor(food)?1:food.grams);
-   if(t.value==='')throw Error('Renseigne une quantité.');changePortion(t.dataset.profile,t.dataset.food,g);
+  if(t.matches('.portion-amount') && (!t.value.trim()||!validateDecimal(t))){
+   renderPortions();throw Error('Quantité invalide. La dernière valeur valide a été conservée.');
   }
   if(t.id==='couple')recipeDetail(detail.rid,{...detail,couple:t.checked});
   if(t.id==='photo-file'){t.disabled=true;await uploadPhoto(t.files[0]);}
@@ -387,6 +429,10 @@ document.addEventListener('submit',async ev=>{
  ev.preventDefault();const form=ev.target,fd=new FormData(form),button=form.querySelector('button[type="submit"],button.primary,button.accent');
  try{
   if(button){button.disabled=true;button.setAttribute('aria-busy','true');}
+  for(const input of form.querySelectorAll('[data-decimal]')){
+   if(!validateDecimal(input)){input.reportValidity();return;}
+  }
+  if(submitUpdates(form))return;
   if(await submitV4(form,fd))return;
   if(form.id==='login'){
    const result=await db.auth.signInWithPassword({email:String(fd.get('email')).trim(),password:String(fd.get('password'))});
@@ -401,13 +447,18 @@ document.addEventListener('submit',async ev=>{
   else if(form.id==='plan-form'){
    const r=recipes.find(r=>r.id===detail.rid);
    if(detail.results.some(a=>a.n.kcal===null))throw Error('Complète les kcal/100 g des aliments avant de planifier.');
-   const inserts=detail.results.map(a=>({space_id:CONFIG.space,kind:'meal',key:detail.planKeys[a.id]||=(crypto.randomUUID()),payload:{batchId:detail.batchId,kitchenProfile:active,profile:a.id,date:fd.get('date'),slot:fd.get('slot'),name:r.name,recipe:r.id,status:'planned',nutritionVersion:4,n:a.n,steps:r.steps||[],lines:a.lines.map(l=>{const food=foods.find(f=>f.id===l.id);return {...l,name:food.name,measure:{grams:food.grams,unit:food.unit,step:food.step}};})}}));
-   await commitItems(inserts.map(x=>({kind:x.kind,key:x.key,expectedRev:null,payload:x.payload})));close();await reload();route='planner';day=String(fd.get('date'));render();toast('Repas ajouté au planning.');
+   const dates=selectedDates(fd);const inserts=dates.flatMap(date=>detail.results.map(a=>({space_id:CONFIG.space,kind:'meal',key:stableKey(form,'meal:'+date+':'+a.id),payload:{batchId:stableKey(form,'batch:'+date),kitchenProfile:active,profile:a.id,date,slot:fd.get('slot'),name:r.name,recipe:r.id,status:'planned',nutritionVersion:4,n:a.n,steps:r.steps||[],lines:a.lines.map(l=>{const food=foods.find(f=>f.id===l.id);return {...l,name:food.name,measure:{grams:food.grams,unit:food.unit,step:food.step}};})}})));
+   await commitItems(inserts.map(x=>({kind:x.kind,key:x.key,expectedRev:null,payload:x.payload})));close();await reload();route='planner';day=dates[0];render();toast(dates.length===1?'Repas ajouté au planning.':dates.length+' jours ajoutés au planning.');
   }
   else if(form.id==='manual-form'){
    if(!draftLines.length||draftLines.some(l=>!Number.isFinite(l.g)||l.g<=0||l.g>2000))throw Error('Ajoute au moins un aliment avec une quantité valide.');
    const n=nutrition(draftLines,foods);if(n.kcal===null)throw Error('Complète les kcal/100 g des aliments.');const lines=draftLines.map(l=>{const f=foods.find(f=>f.id===l.id);return {...l,name:f.name,measure:{grams:f.grams,unit:f.unit,step:f.step}};});
-   await save('meal',crypto.randomUUID(),{kitchenProfile:active,profile:active,date:fd.get('date'),slot:fd.get('slot'),name:String(fd.get('name')).trim(),status:fd.has('consumed')?'consumed':'planned',nutritionVersion:4,n,lines});close();planner();
+   const consumed=fd.has('consumed'),dates=consumed?[String(fd.get('date'))]:selectedDates(fd);
+   const changes=dates.map(date=>({kind:'meal',key:stableKey(form,'manual:'+date),expectedRev:null,payload:{
+    kitchenProfile:active,profile:active,date,slot:fd.get('slot'),name:String(fd.get('name')).trim(),
+    status:consumed?'consumed':'planned',nutritionVersion:4,n,lines
+   }}));
+   await commitItems(changes);day=dates[0];close();planner();
   }
   else if(form.id==='food-form'){
    const f={id:form.dataset.id||'f_'+crypto.randomUUID(),name:String(fd.get('name')).trim(),category:fd.get('category'),unit:String(fd.get('unit')).trim(),source:String(fd.get('source')).trim(),energySource:String(fd.get('source')).trim()};
@@ -419,11 +470,18 @@ document.addEventListener('submit',async ev=>{
   else if(form.id==='recipe-form'){
    if(!draftLines.length||draftLines.some(l=>l.g<=0||l.g>2000||!Number.isFinite(l.g)))throw Error('Ajoute au moins un ingrédient avec une quantité valide.');
    if(new Set(draftLines.map(l=>l.id)).size!==draftLines.length)throw Error('Chaque aliment ne doit apparaître qu’une fois.');
-   const id=form.dataset.id||'custom_'+crypto.randomUUID(),old=recipes.find(r=>r.id===id),photo=String(fd.get('photo')||'');
+   const id=form.dataset.id||='custom_'+crypto.randomUUID(),old=recipes.find(r=>r.id===id),photo=String(fd.get('photo')||'');
    if(photo&&!safeURL(photo))throw Error('La photo doit utiliser une URL HTTPS.');
    const steps=String(fd.get('steps')||'').split('\n').map(x=>x.trim()).filter(Boolean);if(!steps.length)throw Error('Ajoute les étapes de préparation.');
-   const r={id,name:String(fd.get('name')).trim(),kind:fd.get('kind')||'main',steps,tags:fd.has('sweetSavory')?['sweet-savory']:[],rest:num(fd,'rest'),prep:num(fd,'prep'),cook:num(fd,'cook'),equipment:fd.get('equipment'),lines:draftLines.map(l=>({...l})),photo:photo||'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75',photoCredit:String(fd.get('photoCredit')||'Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat'),...(old?.photoPath?{photoPath:old.photoPath}:{})};
-   await save('recipe',id,r);close();await reload();render();toast('Plat enregistré. Il apparaîtra dès que ses ingrédients seront disponibles.');
+   const r={id,name:String(fd.get('name')).trim(),kind:fd.get('kind')||'main',steps,tags:fd.has('sweetSavory')?['sweet-savory']:[],rest:num(fd,'rest'),prep:num(fd,'prep'),cook:num(fd,'cook'),equipment:fd.get('equipment'),lines:draftLines.map(l=>({...l})),photo:photo||RECIPES.find(x=>x.id===id)?.photo||'',photoCredit:photo?String(fd.get('photoCredit')||''):old?.photoPath?old.photoCredit:(RECIPES.find(x=>x.id===id)?.photoCredit||''),...(old?.photoPath?{photoPath:old.photoPath}:{})};
+   const file=form.elements.namedItem('recipePhoto')?.files?.[0];
+   if(file){
+    if(form._photoFile!==file || !form._photoPath){
+     form._photoPath=await storeRecipePhoto(file);form._photoFile=file;
+    }
+    r.photoPath=form._photoPath;r.photoCredit='Votre photo personnelle';
+   }
+   await save('recipe',id,r);close();await reload();render();toast('Recette enregistrée dans « Nos recettes partagées » pour tous les profils.');
   }
  }catch(err){fail(err);}finally{if(button?.isConnected){button.disabled=false;button.removeAttribute('aria-busy');}}
 });
@@ -443,7 +501,7 @@ function openShopping(){
  const dates=weekDates(day);grocery={profile:active,from:dates[0],to:dates[6]};shoppingScreen();
 }
 function groceryRows(){return shoppingNeeds(list('meal'),rows,grocery.profile,grocery.from,grocery.to);}
-function quantityText(id,g){const f=foods.find(f=>f.id===id);return f?formatQuantity(g,f,gramsFor(f)).amount:`${round(g,1)} g`;}
+function quantityText(id,g){const f=foods.find(f=>f.id===id);return f?bothUnits(g,f):`${round(g,1)} g`;}
 function shoppingScreen(){
  const incomplete=list('meal').filter(x=>{const m=x.payload;return (m.kitchenProfile||m.profile)===grocery.profile&&m.date>=grocery.from&&m.date<=grocery.to&&m.status!=='consumed'&&!m.lines?.length;}).length;
  const needs=groceryRows(),known=needs.filter(n=>n.toBuyG!==null),buy=known.filter(n=>n.toBuyG>0),unknown=needs.filter(n=>n.toBuyG===null);
@@ -455,12 +513,12 @@ let inventoryIds=[];
 function inventoryScreen(){
  const needed=grocery?new Set(groceryRows().map(n=>n.id)):new Set();
  inventoryIds=foods.filter(f=>stock.has(f.id)&&f.id!=='water').sort((a,b)=>Number(needed.has(b.id))-Number(needed.has(a.id))||a.name.localeCompare(b.name,'fr')).map(f=>f.id);
- const line=id=>{const f=foods.find(f=>f.id===id),own=payload('stock',stockKey(active,id)),grams=gramsFor(f),q=own?.quantityG==null?null:formatQuantity(own.quantityG,f,grams);return `<label class="inventory-line"><strong>${e(f.name)}</strong><small>${needed.has(id)?'Nécessaire pour cette période':'Autre aliment présent'} · ${e(grams?'g':f.unit)}${own?.quantityUpdatedAt?' · relevé '+e(new Date(own.quantityUpdatedAt).toLocaleDateString('fr-FR')):''}</small><input name="qty_${id}" type="number" inputmode="decimal" min="0" max="${grams?100000:100000/f.grams}" step="any" value="${q?.value??''}" placeholder="Quantité inconnue" data-factor="${grams?1:f.grams}" data-initial="${q?.value??''}" data-original="${own?.quantityG??''}"><small>0 = il n’en reste plus · vide = je ne sais pas</small></label>`;};
+ const line=id=>{const f=foods.find(f=>f.id===id),own=payload('stock',stockKey(active,id)),grams=gramsFor(f),q=own?.quantityG==null?null:formatQuantity(own.quantityG,f,grams);return `<label class="inventory-line"><strong>${e(f.name)}</strong><small>${needed.has(id)?'Nécessaire pour cette période':'Autre aliment présent'} · ${e(grams?'g':f.unit)}${own?.quantityUpdatedAt?' · relevé '+e(new Date(own.quantityUpdatedAt).toLocaleDateString('fr-FR')):''}</small><input name="qty_${id}" type="text" data-decimal inputmode="decimal" data-min="0" data-max="${grams?100000:100000/f.grams}" step="any" value="${q?.value??''}" placeholder="Quantité inconnue" data-factor="${grams?1:f.grams}" data-initial="${q?.value??''}" data-original="${own?.quantityG??''}"><output>${own?.quantityG==null?'':e(bothUnits(own.quantityG,f))}</output><small>0 = il n’en reste plus · vide = je ne sais pas</small></label>`;};
  open(`<span class="eyebrow">UN PETIT TOUR DES PLACARDS</span><h2>Combien t’en reste-t-il ?</h2><p class="muted">Quantités utilisables dans l’état indiqué. ${profile(active)?.scale===false?'Les mesures donnent une estimation, à calibrer sur les emballages.':'Les unités suivent tes réglages de mesure.'} Tu peux laisser une quantité inconnue.</p><form id="inventory-form"><div class="inventory-grid">${inventoryIds.filter(id=>needed.has(id)||!grocery).map(line).join('')}</div>${grocery?`<details class="section"><summary>Les autres aliments présents (${inventoryIds.filter(id=>!needed.has(id)).length})</summary><div class="inventory-grid">${inventoryIds.filter(id=>!needed.has(id)).map(line).join('')}</div></details>`:''}<button class="primary">Confirmer mon stock ${icon('check')}</button></form>`);
 }
 function transferScreen(id,mode){
  const p=payload('meal',id),batch=p.batchId?list('meal').filter(x=>x.payload.batchId===p.batchId):[];
- open(`<h2>${mode==='move'?'Déplacer':'Dupliquer'} ce repas.</h2><p>${e(p.name)}</p><form id="transfer-form" data-id="${id}" data-mode="${mode}" data-new-key="${crypto.randomUUID()}" data-batch="${crypto.randomUUID()}"><div class="form-grid"><label>Jour<input name="date" type="date" value="${p.date}" required></label><label>Repas<select name="slot">${Object.entries(labels).map(([k,v])=>`<option value="${k}" ${k===p.slot?'selected':''}>${v}</option>`).join('')}</select></label></div>${batch.length>1?'<label class="check"><input name="batch" type="checkbox" checked>Les deux portions de cette préparation</label>':''}<p class="muted">Les quantités enregistrées sont conservées. Une copie est ajoutée comme repas prévu, même si l’original a été consommé.</p><button class="primary">${mode==='move'?'Déplacer':'Dupliquer'}</button></form>`);
+ open(`<h2>${mode==='move'?'Déplacer':'Dupliquer'} ce repas.</h2><p>${e(p.name)}</p><form id="transfer-form" data-id="${id}" data-mode="${mode}" data-new-key="${crypto.randomUUID()}" data-batch="${crypto.randomUUID()}"><div class="form-grid"><label>Jour<input name="date" type="date" value="${p.date}" required></label><label>Repas<select name="slot">${Object.entries(labels).map(([k,v])=>`<option value="${k}" ${k===p.slot?'selected':''}>${v}</option>`).join('')}</select></label></div>${mode==='duplicate'?weekPicker(p.date,null):''}${batch.length>1?'<label class="check"><input name="batch" type="checkbox" checked>Les deux portions de cette préparation</label>':''}<p class="muted">Les quantités enregistrées sont conservées. ${mode==='duplicate'?'Coche les jours qui doivent recevoir une nouvelle copie du repas.':p.status==='consumed'?'La date de consommation changera aussi dans ton historique.':''}</p><button class="primary">${mode==='move'?'Déplacer':'Dupliquer'}</button></form>`);
 }
 async function actionV4(a,b){
  const id=b.dataset.id;
@@ -483,22 +541,134 @@ async function actionV4(a,b){
 async function submitV4(form,fd){
  if(form.id==='shopping-range'){const from=String(fd.get('from')),to=String(fd.get('to'));shoppingNeeds([],[],active,from,to);grocery={...grocery,from,to};shoppingScreen();}
  else if(form.id==='inventory-form'){
-  const owner=active;for(const id of inventoryIds){const input=form.elements.namedItem('qty_'+id),value=input.value.trim(),g=value===''?null:Number(value)*Number(input.dataset.factor);if(g!==null&&(!Number.isFinite(g)||g<0||g>100000))throw Error('Vérifie les quantités du stock.');}
-  const changes=inventoryIds.map(id=>{const input=form.elements.namedItem('qty_'+id),g=input.value.trim()===''?null:input.value===input.dataset.initial?Number(input.dataset.original):round(Number(input.value)*Number(input.dataset.factor),3),key=stockKey(owner,id),old=payload('stock',key)||{};return {kind:'stock',key,expectedRev:row('stock',key)?.rev??null,payload:{...old,profile:owner,foodId:id,selected:g!==0,habitual:true,quantityG:g,quantityUpdatedAt:g===null?null:new Date().toISOString()}};});
+  const owner=active;for(const id of inventoryIds){const input=form.elements.namedItem('qty_'+id),value=input.value.trim(),g=value===''?null:decimal(value)*Number(input.dataset.factor);if(g!==null&&(!Number.isFinite(g)||g<0||g>100000))throw Error('Vérifie les quantités du stock.');}
+  const changes=inventoryIds.map(id=>{const input=form.elements.namedItem('qty_'+id),g=input.value.trim()===''?null:decimal(input.value)===decimal(input.dataset.initial)?Number(input.dataset.original):round(decimal(input.value)*Number(input.dataset.factor),3),key=stockKey(owner,id),old=payload('stock',key)||{};return {kind:'stock',key,expectedRev:row('stock',key)?.rev??null,payload:{...old,profile:owner,foodId:id,selected:g!==0,habitual:true,quantityG:g,quantityUpdatedAt:g===null?null:new Date().toISOString()}};});
   await commitItems(changes);
   stock=profileStock(foods,rows,active);if(grocery)shoppingScreen();else{close();pantry();toast('Quantités enregistrées.');}
  }
  else if(form.id==='transfer-form'){
   const id=form.dataset.id,p=payload('meal',id),duplicate=form.dataset.mode==='duplicate',batch=fd.has('batch')&&p.batchId?list('meal').filter(x=>x.payload.batchId===p.batchId):[row('meal',id)],date=String(fd.get('date')),slot=String(fd.get('slot'));
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!labels[slot])throw Error('Vérifie la destination.');
-  form._keys||=Object.fromEntries(batch.map(x=>[x.key,crypto.randomUUID()]));
-  // Upsert atomique de la préparation complète. Le formulaire garde les IDs lors d’une nouvelle tentative.
-  const changes=batch.map(x=>({kind:'meal',key:duplicate?form._keys[x.key]:x.key,expectedRev:duplicate?null:x.rev,payload:{...x.payload,date,slot,...(duplicate?{status:'planned',batchId:form.dataset.batch}:{})}}));
-  await commitItems(changes);await reload();day=date;close();planner();toast(duplicate?'Repas dupliqué.':'Repas déplacé.');
+  const dates=duplicate?selectedDates(fd):[date];
+  const changes=dates.flatMap(dest=>batch.map(x=>({
+   kind:'meal',key:duplicate?stableKey(form,dest+':'+x.key):x.key,expectedRev:duplicate?null:x.rev,
+   payload:{...x.payload,date:dest,slot,...(duplicate?{status:'planned',batchId:stableKey(form,'batch:'+dest)}:(!fd.has('batch')?{batchId:null}:{}))}
+  })));
+  await commitItems(changes);await reload();day=dates[0];close();planner();toast(duplicate?'Repas copié sur '+dates.length+' jour(s).':'Repas déplacé.');
  }else return false;return true;
 }
 // Le statut d’échec reste visible ; une tentative explicite réutilise l’écriture exacte.
 document.addEventListener('click',async ev=>{if(ev.target.closest('#save-status')&&retryWrite){try{await write(retryWrite);await reload();render();toast('Enregistrement terminé.');}catch(err){fail(err);}}});
+
+
+function validateDecimal(input) {
+ const value=decimal(input.value);
+ const valid=input.value.trim()===''?!input.required:Number.isFinite(value)
+   && (!input.hasAttribute('data-min')||value>=Number(input.dataset.min))
+   && (!input.hasAttribute('data-max')||value<=Number(input.dataset.max));
+ input.setCustomValidity(valid?'':'Vérifie la valeur. Tu peux utiliser une virgule ou un point.');
+ return valid;
+}
+
+function ingredientPicker() {
+ return `<section class="food-picker"><label>Ajouter un ingrédient<input id="ingredient-search" type="search" autocomplete="off" placeholder="Rechercher un aliment…"></label><div id="ingredient-options" class="picker-options"></div></section>`;
+}
+function renderIngredientOptions(query) {
+ const container=$('#ingredient-options');
+ if(!container)return;
+ const q=normalizeSearch(query);
+ const matches=foods.filter(f=>!draftLines.some(l=>l.id===f.id)&&normalizeSearch(f.name).includes(q));
+ container.innerHTML=matches.slice(0,q?80:5).map(f=>`<button type="button" class="chip" data-action="add-found" data-id="${e(f.id)}">${icon('plus')}${e(f.name)}</button>`).join('') || '<small>Aucun autre aliment trouvé.</small>';
+}
+
+function weekButtons(anchor, selected=anchor) {
+ return weekDates(anchor).map(date=>{
+  const label=new Date(date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'});
+  return `<label><input type="checkbox" name="days" value="${date}" ${date===selected?'checked':''}><span>${e(label)}</span></label>`;
+ }).join('');
+}
+function weekPicker(anchor, selected=anchor) {
+ return `<fieldset class="multi-days"><legend>Jours à planifier</legend><div data-week-days>${weekButtons(anchor,selected)}</div></fieldset>`;
+}
+function updateWeekDays(form,anchor) {
+ form.querySelector('[data-week-days]').innerHTML=weekButtons(anchor);
+}
+function selectedDates(fd) {
+ const week=weekDates(String(fd.get('date')));
+ const dates=[...new Set(fd.getAll('days'))].sort();
+ if(!dates.length||dates.some(d=>!week.includes(d)))throw Error('Coche au moins un jour de la semaine affichée.');
+ return dates;
+}
+function stableKey(form,name) {
+ form._ids ||= new Map();
+ if(!form._ids.has(name))form._ids.set(name,crypto.randomUUID());
+ return form._ids.get(name);
+}
+
+function showSharedRecipes() {
+ open(`<div id="shared-collection"><h2>Nos recettes partagées</h2><p>Vos créations sont disponibles pour tous les membres de cet espace, quels que soient les aliments de chacun.</p><label>Rechercher une recette<input type="search" id="shared-search"></label><div class="stack" id="shared-results"></div><button class="primary" data-action="new-recipe">${icon('plus')}Créer une recette</button></div>`);
+ sharedResults('');
+}
+function sharedResults(search) {
+ const originals=new Set(RECIPES.map(r=>r.id));
+ const matches=recipes.filter(r=>!originals.has(r.id)&&normalizeSearch(r.name).includes(normalizeSearch(search))).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+ $('#shared-results').innerHTML=matches.map(r=>`<button data-action="detail" data-id="${e(r.id)}">${e(r.name)} · ${feasible(r,stock)?'Tout est disponible':'Ingrédients à prévoir'}</button>`).join('') || '<p>Aucune recette partagée pour cette recherche.</p>';
+}
+
+function batchScreen(profileId) {
+ const result=detail.results.find(x=>x.id===profileId);
+ open(`<h2>Diviser une préparation</h2><p>Les quantités de ta fiche sont reprises comme total. Saisis les ingrédients du plat entier et le nombre de portions obtenues. Tu pourras mémoriser ou planifier une portion pour ${e(name(profileId))}.</p><form id="batch-form" data-profile="${e(profileId)}"><label>Nombre de portions<input type="number" id="batch-count" min="1" step="1" value="1" required></label><button type="button" class="secondary" data-action="multiply-batch">Préremplir avec ce nombre de portions de ma fiche</button><div class="stack">${result.lines.map(l=>{
+  const f=foods.find(x=>x.id===l.id),grams=gramsFor(f),factor=grams?1:f.grams,total=l.g,qty=total/factor;
+  return `<label>${e(f.name)} · préparation entière (${e(grams?'g':f.unit)})<input data-decimal inputmode="decimal" data-min="0" data-batch-food="${e(l.id)}" data-factor="${factor}" value="${round(qty,6)}" data-initial="${round(qty,6)}" data-total="${total}" required><output></output></label>`;
+ }).join('')}</div><div id="batch-preview" aria-live="polite"></div><div class="portion-save"><button class="primary">Appliquer une portion</button><button type="button" data-action="batch-back">Retour à ma portion</button></div></form>`);
+ updateBatchPreview();
+}
+function prefillBatch() {
+ const count=Number($('#batch-count').value);
+ if(!Number.isSafeInteger(count)||count<1)throw Error('Indique un nombre entier de portions.');
+ const lines=detail.portions[$('#batch-form').dataset.profile];
+ for(const input of $('#batch-form').querySelectorAll('[data-batch-food]')){
+  const g=lines.find(l=>l.id===input.dataset.batchFood).g*count;
+  input.dataset.total=g;
+  input.value=input.dataset.initial=String(round(g/Number(input.dataset.factor),6));
+  validateDecimal(input);
+ }
+ updateBatchPreview();
+}
+function batchValues() {
+ const count=Number($('#batch-count').value);
+ const lines=[...$('#batch-form').querySelectorAll('[data-batch-food]')].map(input=>{
+  const g=input.value===input.dataset.initial?Number(input.dataset.total):decimal(input.value)*Number(input.dataset.factor);
+  const f=foods.find(x=>x.id===input.dataset.batchFood);
+  input.nextElementSibling.textContent=Number.isFinite(g)?bothUnits(g,f):'';
+  return {id:f.id,g};
+ });
+ return splitBatch(lines,count);
+}
+function updateBatchPreview() {
+ const preview=$('#batch-preview');
+ try {
+  const lines=batchValues();
+  preview.innerHTML=`<h3>Dans une portion</h3>${macros(nutrition(lines,foods))}<ul class="ingredients">${lines.map(l=>`<li><span>${e(foods.find(f=>f.id===l.id).name)}</span><strong>${e(quantityText(l.id,l.g))}</strong></li>`).join('')}</ul>`;
+ } catch(err){preview.textContent=err.message;}
+}
+function submitUpdates(form) {
+ if(form.id!=='batch-form')return false;
+ detail.portions[form.dataset.profile]=batchValues();
+ recipeDetail(detail.rid,detail);toast('Une portion de la préparation a été appliquée.');
+ return true;
+}
+
+function showJournal(period,anchor) {
+ const [from,to]=periodBounds(anchor,period);
+ const report=consumptionReport(list('meal'),active,from,to);
+ const format=d=>new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
+ const periods={day:'Jour',week:'Semaine',month:'Mois',year:'Année'};
+ const field=k=>report.totals[k]==null?null:report.totals[k]/report.days.size;
+ const fmt=(n,d=1)=>n==null?'Inconnu':n.toLocaleString('fr-FR',{maximumFractionDigits:d});
+ open(`<h2>Mon historique</h2><p>${e(name(active))} · repas marqués « Consommé »</p><div class="form-grid"><label>Période<select id="journal-period">${Object.entries(periods).map(([v,n])=>`<option value="${v}" ${v===period?'selected':''}>${n}</option>`).join('')}</select></label><label>Date de référence<input type="date" id="journal-date" value="${e(anchor)}"></label></div><h3>${format(from)}${from===to?'':' – '+format(to)}</h3>${report.count?`<p>${report.count} repas enregistré(s) sur ${report.days.size} jour(s).</p><h3>Total consommé</h3>${macros(report.totals)}${period!=='day'?`<h3>Moyenne par jour renseigné</h3>${macros(Object.fromEntries(['kcal','p','c','f'].map(k=>[k,field(k)])))}`:''}<details><summary>Détail par jour</summary><div class="journal-table"><table><thead><tr><th>Jour</th><th>kcal</th><th>Prot. (g)</th><th>Gluc. (g)</th><th>Lip. (g)</th></tr></thead><tbody>${[...report.days].sort(([a],[b])=>b.localeCompare(a)).map(([d,n])=>`<tr><th>${format(d)}</th>${['kcal','p','c','f'].map(k=>`<td>${fmt(n[k],k==='kcal'?0:1)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`:'<p class="notice">Aucun repas marqué comme consommé sur cette période.</p>'}`);
+}
+
 
 async function start(){
  try{
@@ -510,8 +680,8 @@ async function start(){
   session=checked(await db.auth.getSession()).session;active=localStorage.getItem('fuel-profile')||session?.user.id||'';
   if(session){await reload();restoreRoute();}render();
   db.auth.onAuthStateChange((event,s)=>{session=s;if(event==='SIGNED_OUT'){rows=[];members=[];foods=[];recipes=[];stock.clear();close();render();}});
-  setInterval(async()=>{if(session&&!editing&&!polling&&document.visibilityState==='visible'&&navigator.onLine){polling=true;try{await reload();if(!lastChanged)return;if(route==='ideas'||route==='favorites')cards();else if(route==='pantry')foodList();else if(!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))render();}catch(err){console.warn(err.message);}finally{polling=false;}}},15000);
-  window.addEventListener('focus',()=>{if(session&&!editing)reload().catch(fail);});
+  setInterval(async()=>{if(session&&(!editing||$('#shared-collection'))&&!polling&&document.visibilityState==='visible'&&navigator.onLine){polling=true;try{await reload();if(!lastChanged)return;if($('#shared-collection')){sharedResults($('#shared-search').value);return;}if(route==='ideas'||route==='favorites')cards();else if(route==='pantry')foodList();else if(!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))render();}catch(err){console.warn(err.message);}finally{polling=false;}}},15000);
+  window.addEventListener('focus',()=>{if(session&&!editing)reload().then(()=>{if(!editing&&lastChanged)render();}).catch(fail);});
   if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn);
  }catch(err){app.innerHTML=`<div class="panel narrow"><h2>Un réglage à terminer</h2><p>${e(err.message)}</p><p>Consulte le guide puis recharge la page.</p></div>`;}
 }
