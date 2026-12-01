@@ -1557,8 +1557,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r01.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "rice",
@@ -1603,8 +1603,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r02.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "pasta",
@@ -1648,8 +1648,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r03.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "wrap",
@@ -1692,8 +1692,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r04.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "rice",
@@ -1738,8 +1738,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r05.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "pasta",
@@ -1784,8 +1784,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r06.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "pan",
@@ -1830,8 +1830,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r07.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "rice",
@@ -1875,8 +1875,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r08.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "rice",
@@ -1920,8 +1920,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r09.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "pasta",
@@ -1965,8 +1965,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r10.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "pan",
@@ -2010,8 +2010,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r11.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "wrap",
@@ -2054,8 +2054,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r12.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "rice",
@@ -2099,8 +2099,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r13.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "pan",
@@ -2144,8 +2144,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r14.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "stuffed_eggplant",
@@ -2190,8 +2190,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r15.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "potato",
@@ -2237,8 +2237,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r16.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "pasta",
@@ -2280,8 +2280,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r17.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "rice_salad",
@@ -2320,8 +2320,8 @@ export const RECIPES = [
     "g": 60
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r18.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "wrap_cold",
@@ -2363,8 +2363,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r19.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "toast_hot",
@@ -2402,8 +2402,8 @@ export const RECIPES = [
     "g": 150
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r20.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "salad",
@@ -2445,8 +2445,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r21.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "stuffed_zucchini",
@@ -2494,8 +2494,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r22.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "omelette",
@@ -2544,8 +2544,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r23.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "egg_pan",
@@ -2587,8 +2587,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r24.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "rice",
@@ -2632,8 +2632,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r25.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "wrap",
@@ -2675,8 +2675,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r26.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "omelette",
@@ -2717,8 +2717,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r27.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "salad",
@@ -2765,8 +2765,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r28.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "patties",
@@ -2813,8 +2813,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r29.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "french_toast_savory",
@@ -2855,8 +2855,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r30.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "rice",
@@ -2900,8 +2900,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r31.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "rice",
@@ -2944,8 +2944,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r32.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "wrap",
@@ -2987,8 +2987,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r33.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "pasta",
@@ -3032,8 +3032,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r34.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "tofu_scramble",
@@ -3080,8 +3080,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r35.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "salad",
@@ -3132,8 +3132,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r36.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "wrap",
@@ -3180,8 +3180,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r37.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "rice",
@@ -3224,8 +3224,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r38.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "roast",
@@ -3266,8 +3266,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r39.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "salad",
@@ -3310,8 +3310,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r40.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "curry",
@@ -3355,8 +3355,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r41.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "pan",
@@ -3404,8 +3404,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r42.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "pan",
@@ -3452,8 +3452,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r43.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "pan",
@@ -3497,8 +3497,8 @@ export const RECIPES = [
     "g": 140
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r44.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "wrap_cold",
@@ -3544,8 +3544,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r45.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "stuffed_eggplant",
@@ -3594,8 +3594,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r46.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "salad",
@@ -3638,8 +3638,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r47.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "gnocchi",
@@ -3683,8 +3683,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r48.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "gnocchi",
@@ -3728,8 +3728,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r49.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "gnocchi",
@@ -3773,8 +3773,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r50.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "gnocchi",
@@ -3821,8 +3821,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r51.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "pasta",
@@ -3866,8 +3866,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r52.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "pasta",
@@ -3917,8 +3917,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r53.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "pasta_salad",
@@ -3965,8 +3965,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r54.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "rice",
@@ -4017,8 +4017,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r55.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "soup",
@@ -4067,8 +4067,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r56.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "toast",
@@ -4113,8 +4113,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r57.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [
    "sweet-savory"
@@ -4163,8 +4163,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r58.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "toast_hot",
@@ -4214,8 +4214,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r59.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "crepes",
@@ -4259,8 +4259,8 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
-  "photoCredit": "Photo d’ambiance Unsplash — ne représente pas nécessairement ce plat",
+  "photo": "./images/recipes/r60.webp",
+  "photoCredit": "Illustration culinaire générée pour cette recette · Fuel me",
   "kind": "main",
   "tags": [],
   "method": "salad",
@@ -4300,7 +4300,7 @@ export const RECIPES = [
     "g": 150
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m001.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "salad",
   "tags": [],
@@ -4343,7 +4343,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m002.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "quinoa_salad",
   "tags": [],
@@ -4387,7 +4387,7 @@ export const RECIPES = [
     "g": 100
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m003.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "wrap_cold",
   "tags": [],
@@ -4430,7 +4430,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m004.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "rice",
   "tags": [],
@@ -4474,7 +4474,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m005.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pasta",
   "tags": [],
@@ -4518,7 +4518,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m006.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pan",
   "tags": [],
@@ -4561,7 +4561,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m007.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "potato",
   "tags": [],
@@ -4606,7 +4606,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m008.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "patties",
   "tags": [],
@@ -4645,7 +4645,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m009.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "omelette",
   "tags": [],
@@ -4692,7 +4692,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m010.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "stuffed_pepper",
   "tags": [],
@@ -4742,7 +4742,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m011.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "couscous_salad",
   "tags": [],
@@ -4785,7 +4785,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m012.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "salad",
   "tags": [],
@@ -4833,7 +4833,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m013.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "toast",
   "tags": [],
@@ -4875,7 +4875,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m014.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "gnocchi",
   "tags": [],
@@ -4920,7 +4920,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m015.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "stuffed_zucchini",
   "tags": [],
@@ -4965,7 +4965,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m016.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "rice",
   "tags": [],
@@ -5005,7 +5005,7 @@ export const RECIPES = [
     "g": 15
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m017.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "salad",
   "tags": [],
@@ -5048,7 +5048,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m018.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pasta",
   "tags": [],
@@ -5096,7 +5096,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m019.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "wrap_cold",
   "tags": [],
@@ -5140,7 +5140,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m020.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "stuffed_eggplant",
   "tags": [],
@@ -5185,7 +5185,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m021.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pan",
   "tags": [],
@@ -5232,7 +5232,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m022.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pasta_salad",
   "tags": [
@@ -5282,7 +5282,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m023.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "rice_salad",
   "tags": [
@@ -5328,7 +5328,7 @@ export const RECIPES = [
     "g": 50
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m024.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "wrap_cold",
   "tags": [
@@ -5377,7 +5377,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m025.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "rice",
   "tags": [
@@ -5424,7 +5424,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m026.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "quinoa",
   "tags": [],
@@ -5468,7 +5468,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m027.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "toast_hot",
   "tags": [],
@@ -5508,7 +5508,7 @@ export const RECIPES = [
     "g": 150
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m028.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "salad",
   "tags": [],
@@ -5551,7 +5551,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m029.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "couscous",
   "tags": [],
@@ -5596,7 +5596,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m030.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "patties",
   "tags": [],
@@ -5639,7 +5639,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m031.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "rice",
   "tags": [],
@@ -5686,7 +5686,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m032.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pasta",
   "tags": [],
@@ -5731,7 +5731,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m033.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pan",
   "tags": [],
@@ -5773,7 +5773,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m034.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "quinoa_salad",
   "tags": [
@@ -5823,7 +5823,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m035.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "rice_salad",
   "tags": [],
@@ -5867,7 +5867,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m036.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "quinoa",
   "tags": [],
@@ -5916,7 +5916,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m037.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "curry",
   "tags": [],
@@ -5966,7 +5966,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m038.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "wrap",
   "tags": [
@@ -6016,7 +6016,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m039.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "rice",
   "tags": [
@@ -6064,7 +6064,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m040.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "quinoa",
   "tags": [
@@ -6111,7 +6111,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m041.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "couscous",
   "tags": [
@@ -6163,7 +6163,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m042.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "salad",
   "tags": [
@@ -6210,7 +6210,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m043.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pan",
   "tags": [],
@@ -6255,7 +6255,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m044.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "gnocchi",
   "tags": [],
@@ -6301,7 +6301,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m045.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "potato",
   "tags": [],
@@ -6351,7 +6351,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m046.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "curry",
   "tags": [],
@@ -6398,7 +6398,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m047.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pasta",
   "tags": [],
@@ -6442,7 +6442,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m048.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "wrap",
   "tags": [],
@@ -6486,7 +6486,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m049.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "quinoa",
   "tags": [],
@@ -6533,7 +6533,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m050.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pan",
   "tags": [],
@@ -6579,7 +6579,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m051.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "salad",
   "tags": [],
@@ -6624,7 +6624,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m052.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "couscous",
   "tags": [],
@@ -6669,7 +6669,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m053.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "stuffed_pepper",
   "tags": [],
@@ -6720,7 +6720,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m054.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "rice",
   "tags": [],
@@ -6769,7 +6769,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m055.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pan",
   "tags": [
@@ -6819,7 +6819,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m056.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "quinoa",
   "tags": [],
@@ -6864,7 +6864,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m057.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pan",
   "tags": [],
@@ -6909,7 +6909,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m058.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "wrap",
   "tags": [],
@@ -6952,7 +6952,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m059.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pasta",
   "tags": [],
@@ -7001,7 +7001,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m060.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "rice",
   "tags": [
@@ -7048,7 +7048,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m061.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "quinoa",
   "tags": [
@@ -7094,7 +7094,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m062.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "potato",
   "tags": [],
@@ -7140,7 +7140,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m063.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "rice",
   "tags": [],
@@ -7185,7 +7185,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m064.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "gnocchi",
   "tags": [],
@@ -7230,7 +7230,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m065.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "couscous",
   "tags": [],
@@ -7276,7 +7276,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m066.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pan",
   "tags": [],
@@ -7322,7 +7322,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m067.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "stuffed_eggplant",
   "tags": [],
@@ -7368,7 +7368,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m068.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "rice",
   "tags": [
@@ -7419,7 +7419,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m069.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pan",
   "tags": [],
@@ -7463,7 +7463,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m070.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "wrap",
   "tags": [],
@@ -7508,7 +7508,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m071.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "quinoa",
   "tags": [],
@@ -7556,7 +7556,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m072.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "rice",
   "tags": [
@@ -7607,7 +7607,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m073.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "curry",
   "tags": [
@@ -7654,7 +7654,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m074.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "wrap",
   "tags": [
@@ -7699,7 +7699,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m075.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pan",
   "tags": [],
@@ -7743,7 +7743,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m076.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pasta",
   "tags": [],
@@ -7787,7 +7787,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m077.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "quinoa",
   "tags": [
@@ -7833,7 +7833,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m078.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pan",
   "tags": [],
@@ -7878,7 +7878,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m079.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "couscous",
   "tags": [],
@@ -7926,7 +7926,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m080.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "rice",
   "tags": [],
@@ -7974,7 +7974,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m081.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "curry",
   "tags": [],
@@ -8018,7 +8018,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m082.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "salad",
   "tags": [
@@ -8063,7 +8063,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m083.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "rice",
   "tags": [
@@ -8110,7 +8110,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m084.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pan",
   "tags": [],
@@ -8153,7 +8153,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m085.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "gnocchi",
   "tags": [],
@@ -8197,7 +8197,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m086.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "stuffed_eggplant",
   "tags": [],
@@ -8243,7 +8243,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m087.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pan",
   "tags": [],
@@ -8287,7 +8287,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m088.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "wrap",
   "tags": [
@@ -8332,7 +8332,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m089.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "quinoa_salad",
   "tags": [],
@@ -8376,7 +8376,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m090.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "tofu_scramble",
   "tags": [],
@@ -8420,7 +8420,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m091.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "quinoa",
   "tags": [],
@@ -8463,7 +8463,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m092.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "egg_pan",
   "tags": [],
@@ -8510,7 +8510,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m093.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "quinoa_salad",
   "tags": [
@@ -8557,7 +8557,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m094.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pan",
   "tags": [
@@ -8600,7 +8600,7 @@ export const RECIPES = [
     "g": 100
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m095.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "salad",
   "tags": [
@@ -8645,7 +8645,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m096.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pan",
   "tags": [],
@@ -8688,7 +8688,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m097.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "quinoa",
   "tags": [],
@@ -8737,7 +8737,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m098.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "rice",
   "tags": [
@@ -8785,7 +8785,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m099.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "stuffed_pepper",
   "tags": [],
@@ -8831,7 +8831,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m100.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "potato",
   "tags": [],
@@ -8876,7 +8876,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m101.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "couscous",
   "tags": [],
@@ -8921,7 +8921,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m102.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "salad",
   "tags": [],
@@ -8969,7 +8969,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m103.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "curry",
   "tags": [],
@@ -9015,7 +9015,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m104.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "salad",
   "tags": [
@@ -9061,7 +9061,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m105.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "egg_pan",
   "tags": [],
@@ -9109,7 +9109,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m106.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "omelette",
   "tags": [],
@@ -9156,7 +9156,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m107.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "rice",
   "tags": [],
@@ -9201,7 +9201,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m108.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "wrap",
   "tags": [],
@@ -9245,7 +9245,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m109.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "egg_pan",
   "tags": [],
@@ -9288,7 +9288,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m110.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "omelette",
   "tags": [],
@@ -9331,7 +9331,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m111.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "scramble",
   "tags": [],
@@ -9373,7 +9373,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m112.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pasta_egg",
   "tags": [],
@@ -9417,7 +9417,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m113.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "quinoa_salad",
   "tags": [],
@@ -9461,7 +9461,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m114.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "omelette",
   "tags": [],
@@ -9503,7 +9503,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m115.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "egg_pan",
   "tags": [],
@@ -9549,7 +9549,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m116.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "wrap",
   "tags": [
@@ -9599,7 +9599,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m117.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "patties",
   "tags": [],
@@ -9642,7 +9642,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m118.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "quinoa",
   "tags": [],
@@ -9686,7 +9686,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m119.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "toast",
   "tags": [],
@@ -9728,7 +9728,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/m120.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "omelette",
   "tags": [],
@@ -9772,7 +9772,7 @@ export const RECIPES = [
     "g": 10
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b001.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "porridge",
   "tags": [],
@@ -9815,7 +9815,7 @@ export const RECIPES = [
     "g": 1
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b002.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "porridge",
   "tags": [],
@@ -9859,7 +9859,7 @@ export const RECIPES = [
     "g": 30
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b003.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "porridge",
   "tags": [],
@@ -9902,7 +9902,7 @@ export const RECIPES = [
     "g": 8
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b004.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "overnight",
   "tags": [],
@@ -9946,7 +9946,7 @@ export const RECIPES = [
     "g": 10
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b005.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "overnight",
   "tags": [],
@@ -9990,7 +9990,7 @@ export const RECIPES = [
     "g": 8
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b006.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "overnight",
   "tags": [],
@@ -10030,7 +10030,7 @@ export const RECIPES = [
     "g": 15
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b007.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "yogurt",
   "tags": [],
@@ -10069,7 +10069,7 @@ export const RECIPES = [
     "g": 35
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b008.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "yogurt",
   "tags": [],
@@ -10108,7 +10108,7 @@ export const RECIPES = [
     "g": 8
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b009.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "yogurt",
   "tags": [],
@@ -10155,7 +10155,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b010.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pancakes",
   "tags": [],
@@ -10202,7 +10202,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b011.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pancakes",
   "tags": [],
@@ -10249,7 +10249,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b012.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pancakes",
   "tags": [],
@@ -10299,7 +10299,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b013.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "french_toast",
   "tags": [],
@@ -10350,7 +10350,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b014.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "french_toast",
   "tags": [],
@@ -10393,7 +10393,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b015.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "scramble",
   "tags": [],
@@ -10439,7 +10439,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b016.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "toast",
   "tags": [],
@@ -10485,7 +10485,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b017.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "wrap",
   "tags": [],
@@ -10529,7 +10529,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b018.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "omelette",
   "tags": [],
@@ -10572,7 +10572,7 @@ export const RECIPES = [
     "g": 50
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b019.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "mugcake",
   "tags": [],
@@ -10615,7 +10615,7 @@ export const RECIPES = [
     "g": 30
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b020.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "mugcake",
   "tags": [],
@@ -10657,7 +10657,7 @@ export const RECIPES = [
     "g": 1
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b021.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "baked_oats",
   "tags": [],
@@ -10704,7 +10704,7 @@ export const RECIPES = [
     "g": 10
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b022.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "baked_oats",
   "tags": [],
@@ -10743,7 +10743,7 @@ export const RECIPES = [
     "g": 120
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b023.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "chia",
   "tags": [],
@@ -10787,7 +10787,7 @@ export const RECIPES = [
     "g": 80
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b024.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "chia",
   "tags": [],
@@ -10827,7 +10827,7 @@ export const RECIPES = [
     "g": 30
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b025.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "smoothie",
   "tags": [],
@@ -10866,7 +10866,7 @@ export const RECIPES = [
     "g": 30
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b026.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "smoothie",
   "tags": [],
@@ -10905,7 +10905,7 @@ export const RECIPES = [
     "g": 40
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b027.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "yogurt",
   "tags": [],
@@ -10948,7 +10948,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b028.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "toast",
   "tags": [],
@@ -10990,7 +10990,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b029.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "tofu_scramble",
   "tags": [],
@@ -11038,7 +11038,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1517673400267-0251440c45dc?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/b030.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "porridge_savory",
   "tags": [],
@@ -11074,7 +11074,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s001.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "yogurt",
   "tags": [],
@@ -11109,7 +11109,7 @@ export const RECIPES = [
     "g": 1
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s002.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "yogurt",
   "tags": [],
@@ -11144,7 +11144,7 @@ export const RECIPES = [
     "g": 10
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s003.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "yogurt",
   "tags": [],
@@ -11179,7 +11179,7 @@ export const RECIPES = [
     "g": 10
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s004.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "yogurt",
   "tags": [],
@@ -11214,7 +11214,7 @@ export const RECIPES = [
     "g": 8
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s005.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "yogurt",
   "tags": [],
@@ -11249,7 +11249,7 @@ export const RECIPES = [
     "g": 10
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s006.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "yogurt",
   "tags": [],
@@ -11280,7 +11280,7 @@ export const RECIPES = [
     "g": 200
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s007.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "shake",
   "tags": [],
@@ -11314,7 +11314,7 @@ export const RECIPES = [
     "g": 180
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s008.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "smoothie",
   "tags": [],
@@ -11353,7 +11353,7 @@ export const RECIPES = [
     "g": 8
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s009.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "shake",
   "tags": [],
@@ -11387,7 +11387,7 @@ export const RECIPES = [
     "g": 100
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s010.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "smoothie",
   "tags": [],
@@ -11422,7 +11422,7 @@ export const RECIPES = [
     "g": 6
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s011.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "cream_cold",
   "tags": [],
@@ -11456,7 +11456,7 @@ export const RECIPES = [
     "g": 30
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s012.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "cream_cold",
   "tags": [],
@@ -11494,7 +11494,7 @@ export const RECIPES = [
     "g": 25
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s013.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "energy_balls",
   "tags": [],
@@ -11533,7 +11533,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s014.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "energy_balls",
   "tags": [],
@@ -11569,7 +11569,7 @@ export const RECIPES = [
     "g": 10
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s015.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "yogurt",
   "tags": [],
@@ -11603,7 +11603,7 @@ export const RECIPES = [
     "g": 100
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s016.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "toast_cold",
   "tags": [],
@@ -11639,7 +11639,7 @@ export const RECIPES = [
     "g": 200
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s017.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "toast_cold",
   "tags": [],
@@ -11681,7 +11681,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s018.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "salad",
   "tags": [],
@@ -11720,7 +11720,7 @@ export const RECIPES = [
     "g": 80
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s019.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "wrap_cold",
   "tags": [],
@@ -11759,7 +11759,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s020.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "wrap",
   "tags": [],
@@ -11801,7 +11801,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s021.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pancakes",
   "tags": [],
@@ -11840,7 +11840,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s022.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "pancakes",
   "tags": [],
@@ -11882,7 +11882,7 @@ export const RECIPES = [
     "g": 4
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s023.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "mugcake",
   "tags": [],
@@ -11916,7 +11916,7 @@ export const RECIPES = [
     "g": 1
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s024.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "soft_fruit",
   "tags": [],
@@ -11951,7 +11951,7 @@ export const RECIPES = [
     "g": 5
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s025.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "soft_fruit",
   "tags": [],
@@ -11990,7 +11990,7 @@ export const RECIPES = [
     "g": 70
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s026.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "chia",
   "tags": [],
@@ -12026,7 +12026,7 @@ export const RECIPES = [
     "g": 10
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s027.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "yogurt",
   "tags": [],
@@ -12065,7 +12065,7 @@ export const RECIPES = [
     "g": 50
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s028.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "cream_cold",
   "tags": [],
@@ -12099,7 +12099,7 @@ export const RECIPES = [
     "g": 15
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s029.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "yogurt",
   "tags": [],
@@ -12134,7 +12134,7 @@ export const RECIPES = [
     "g": 12
    }
   ],
-  "photo": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=75",
+  "photo": "./images/recipes/s030.webp",
   "photoCredit": "Photo d’ambiance — ne représente pas nécessairement ce plat",
   "method": "yogurt",
   "tags": [],
