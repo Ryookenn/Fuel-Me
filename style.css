@@ -119,3 +119,32 @@ button.connection-status{border:0;background:transparent;box-shadow:none;padding
 .journal-table th:first-child { text-align:left; }
 #shared-results { max-height:55vh; overflow-y:auto; margin:1rem 0; }
 @media(max-width:480px) { .quantity-summary { overflow-wrap:anywhere; } }
+
+/* Planning, portions et objectifs journaliers */
+button.day-heading{width:100%;min-height:44px;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;padding:4px 3px 9px}
+button.day-heading[aria-pressed=true]{border-bottom-color:var(--ink)}
+button.day-heading[aria-pressed=true] strong{background:var(--ink);color:#fff}
+button.day-heading:is(:hover,:focus-visible){background:var(--soft)}
+.daily-summary .projection{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--ink);font-size:.84rem;margin:10px 0}
+.progress-item .macro-track{position:relative;display:block;height:8px;background:#e6e9df;border-radius:4px;margin:6px 0}
+.macro-track i,.macro-track b{position:absolute;height:100%;top:0;display:block;border-radius:4px}
+.macro-track i{left:0;background:var(--ink)}
+.progress-p .macro-track i{background:var(--p)}.progress-c .macro-track i{background:var(--c)}.progress-f .macro-track i{background:var(--f)}
+.macro-track b{border:1.5px solid var(--ink);background:#173e3512}
+.daily-progress .progress-item>small,.daily-progress .progress-item>div,.daily-progress .progress-item strong{color:#4b6257;font-size:.73rem}
+.calorie-notice{list-style:none;padding:10px 14px;background:#fff2df;color:#774315;border-left:3px solid #b66c20;border-radius:8px;text-align:left;font-size:.85rem}
+.calorie-notice li+li{margin-top:5px}
+.variant-lines{padding:0;border:0;margin:20px 0 8px}.variant-lines legend{font-weight:700;margin-bottom:8px}
+.variant-lines label{display:flex;gap:12px;align-items:center;padding:9px 4px;min-height:48px;border-bottom:1px solid var(--line);cursor:pointer}
+.variant-lines small{display:block;color:#54685b;font-weight:400}.variant-lines label:has(input:not(:checked)) span{color:#647568;text-decoration:line-through}
+.history-score{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--soft);border-radius:16px;padding:14px 18px;margin:16px 0 6px}
+.history-score strong{display:block;font-size:1.8rem;line-height:1.2}.history-score strong small,.history-score p{font-size:.82rem;color:#526357}.history-score p{max-width:55%}
+#milestone{position:fixed;z-index:101;left:50%;bottom:calc(95px + env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:none;max-width:calc(100vw - 24px);width:max-content}
+#milestone.visible{display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:18px;background:var(--ink);color:white;box-shadow:0 6px 22px #143b3129;font-weight:600;animation:milestone-in .3s ease-out}
+#milestone svg{box-sizing:content-box;padding:5px;width:19px;height:19px;border-radius:50%;background:#c9e6ac;color:#173e35;animation:milestone-pulse .48s ease-out}
+#milestone svg path{stroke-dasharray:30;animation:milestone-check .4s ease-out}
+@keyframes milestone-in{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+@keyframes milestone-check{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+@keyframes milestone-pulse{50%{transform:scale(1.13)}}
+@media(min-width:901px){#milestone{left:calc(50% + var(--nav-width)/2);bottom:28px}}
+@media(prefers-reduced-motion:reduce){#milestone.visible,#milestone svg,#milestone svg path{animation:none}}
