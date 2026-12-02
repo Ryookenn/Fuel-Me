@@ -27,3 +27,18 @@ test('Retrait réversible sur une seule portion, valeurs figées et quantités d
  assert.equal(mealVariant(edited,new Set([0,1]),[]).n.kcal,170);assert.equal(lines.length,2);
  assert.throws(()=>mealVariant(edited,new Set(),foods));
 });
+
+test('Une annonce au franchissement de la cible exacte, même au-delà de la zone de score',()=>{
+ const target={p:146,c:243,f:65};
+ const at=p=>({...empty,p});
+ const hits=(from,to,seen=[])=>newMilestones(at(from),at(to),target,seen);
+ assert.deepEqual(hits(126,137),[]);
+ assert.deepEqual(hits(136,146),['p']);
+ assert.deepEqual(hits(120,170),['p']);
+ assert.deepEqual(hits(145,145.99),[]);
+ assert.deepEqual(hits(146,155),[]);
+ assert.deepEqual(hits(132,170,['p']),[]);
+ assert.deepEqual(hits(null,146),[]);
+ assert.deepEqual(newMilestones({...target,c:240}, {...target,p:200,c:246},target,['p','f']),['c','all']);
+ assert.deepEqual(newMilestones(empty,{...empty,p:131.39999999999998},{...target,p:131.4}),['p']);
+});

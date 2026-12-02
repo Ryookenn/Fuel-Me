@@ -37,10 +37,17 @@ export function dayTotals(meals, profile, date, skip = new Set()) {
   return {consumed, projected, pending, eaten};
 }
 
+export function targetReached(value, target) {
+  if (!Number.isFinite(value) || value < 0 || !Number.isFinite(target) || target <= 0) return null;
+  // Absorbe uniquement les erreurs d’arrondi des additions en virgule flottante.
+  return value >= target - Number.EPSILON * Math.max(1,target) * 8;
+}
+
 export function newMilestones(before, after, targets, seen = []) {
-  const reached = (total,b) => macroProgress(total[b.key], targets?.[b.key], b)?.inside;
-  const keys = bands.filter(b => !reached(before,b) && reached(after,b) && !seen.includes(b.key)).map(b => b.key);
-  if (!seen.includes('all') && !bands.every(b => reached(before,b)) && bands.every(b => reached(after,b))) keys.push('all');
+  const reached = (total,b) => targetReached(total?.[b.key], targets?.[b.key]);
+  const crossed = bands.filter(b => reached(before,b) === false && reached(after,b) === true);
+  const keys = crossed.filter(b => !seen.includes(b.key)).map(b => b.key);
+  if (crossed.length && !seen.includes('all') && bands.every(b => reached(after,b))) keys.push('all');
   return keys;
 }
 

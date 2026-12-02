@@ -1,4 +1,4 @@
-import {bands, macroProgress, dayScore, dayTotals, newMilestones, snapshotLine, mealVariant} from './daily-review.js';
+import {bands, targetReached, dayScore, dayTotals, newMilestones, snapshotLine, mealVariant} from './daily-review.js?v=6.1';
 import {decimal, bothUnits, splitBatch, periodBounds, consumptionReport, normalizeSearch} from './portions-journal.js';
 import {CONFIG} from './config.js';
 import {FOODS,RECIPES} from './data.js';
@@ -297,7 +297,7 @@ async function seedPastGoals() {
   const targets=compactTargets(m.profile);
   if(!targets)continue;
   existing.add(key);
-  additions.push({space_id:CONFIG.space,kind:'scoreday',key,payload:{targets,estimated:true,seen:[]}});
+  additions.push({space_id:CONFIG.space,kind:'scoreday',key,payload:{targets,estimated:true,seenAtTarget:[]}});
  }
  for(let i=0;i<additions.length;i+=100){
   checked(await db.from('fuel_items').upsert(additions.slice(i,i+100),{onConflict:'space_id,kind,key',ignoreDuplicates:true}));
@@ -319,10 +319,10 @@ async function commitMeals(changes, celebrate=false) {
   const old=row('scoreday',key), targets=old?.payload.targets||compactTargets(m.profile);
   if(!targets)continue;
   const before=dayTotals(meals,m.profile,m.date).consumed;
-  const next=dayTotals(after,m.profile,m.date).consumed, seen=old?.payload.seen||[];
+  const next=dayTotals(after,m.profile,m.date).consumed, seen=old?.payload.seenAtTarget||[];
   const hits=celebrate?newMilestones(before,next,targets,seen):[];
   dailyChanges.push({kind:'scoreday',key,expectedRev:old?.rev??null,payload:{
-   estimated:m.date<isoDate(), ...old?.payload, targets, seen:[...seen,...hits],lastChange:crypto.randomUUID()
+   estimated:m.date<isoDate(), ...old?.payload, targets, seenAtTarget:[...seen,...hits],lastChange:crypto.randomUUID()
   }});
   if(hits.length&&m.profile===active)announcements.push(hits);
  }
@@ -359,11 +359,11 @@ function reviewDay(entries) {
  ${t?`<div class="daily-progress">${[{key:'kcal',label:'Énergie'},...bands].map(b=>{
   const k=b.key,unit=k==='kcal'?'kcal':'g',value=shown[k],known=Number.isFinite(value);
   const ratio=known?value/t[k]:0;
-  const status=k==='kcal'?null:macroProgress(value,t[k],b);
+  const reached=k!=='kcal' && targetReached(value,t[k]);
   const factor=b.high?1.35:1;
-  return `<div class="progress-item progress-${k}"><div><span>${b.label}</span><strong>${known?round(value):'?'} / ${round(t[k])} ${unit}</strong></div>
+  return `<div class="progress-item progress-${k}"><div><span>${b.label}</span><strong>${known?round(value,k==='kcal'?0:1).toLocaleString('fr-FR'):'?'} / ${t[k].toLocaleString('fr-FR')} ${unit}</strong></div>
   <div class="macro-track" aria-hidden="true"><i style="width:${Math.min(100,ratio/factor*100)}%"></i>${b.high?`<b style="left:${b.low/factor*100}%;width:${(b.high-b.low)/factor*100}%"></b>`:''}</div>
-  <small>${!known?'À compléter':status?.inside?(future?'✓ Dans la zone prévue':'✓ Cible atteinte'):k==='kcal'?(value<=t[k]?'Disponible · '+round(t[k]-value):'Au-dessus · '+Math.ceil(value-t[k]))+' '+unit:'Zone · '+round(t[k]*b.low)+'–'+round(t[k]*b.high)+' g'}</small></div>`;
+  <small>${!known?'À compléter':reached?(future?'✓ Cible prévue atteinte':'✓ Cible atteinte'):k==='kcal'?(value<=t[k]?'Disponible · '+round(t[k]-value):'Au-dessus · '+Math.ceil(value-t[k]))+' '+unit:'Zone · '+round(t[k]*b.low)+'–'+round(t[k]*b.high)+' g'}</small></div>`;
  }).join('')}</div>`:'<p class="muted">Complète ton profil pour voir tes repères journaliers.</p>'}
  ${warning?`<p class="calorie-notice">${e(warning)}</p>`:''}`;
 }
