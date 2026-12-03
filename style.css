@@ -148,3 +148,28 @@ button.day-heading:is(:hover,:focus-visible){background:var(--soft)}
 @keyframes milestone-pulse{50%{transform:scale(1.13)}}
 @media(min-width:901px){#milestone{left:calc(50% + var(--nav-width)/2);bottom:28px}}
 @media(prefers-reduced-motion:reduce){#milestone.visible,#milestone svg,#milestone svg path{animation:none}}
+
+/* Jour sélectionné et journal nutritionnel */
+.day-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:12px 0 18px}
+.day-strip button{display:grid;justify-items:center;gap:0;min-width:0;min-height:54px;padding:5px 1px;border-radius:12px}
+.day-strip small{font-size:.69rem}.day-strip strong{font-size:1.04rem}.day-strip span{font-size:.63rem;opacity:.8}
+.day-strip [aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+.planner-score{display:inline-flex;align-items:center;gap:10px;padding:5px 10px;margin:4px 0 1px;border-radius:8px;background:var(--soft);font-size:.78rem}
+.planner-score strong{font-variant-numeric:tabular-nums}.planner-score small{font-weight:500}
+.agenda{margin-top:16px}.agenda-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.agenda-heading h2{margin:0;font-size:1.15rem}.agenda-heading:not(:first-child){border-top:1px solid var(--line);margin-top:14px;padding-top:16px}
+.agenda-heading button,.agenda-main button{min-height:44px;padding:8px 12px;font-size:.81rem}
+.agenda-entry{border-bottom:1px solid var(--line);padding:10px 0 4px}
+.agenda-main{display:flex;gap:10px;justify-content:space-between;align-items:center}
+.agenda-main>div{min-width:0}.agenda-main strong,.agenda-main small{display:block;overflow-wrap:anywhere}
+.agenda-main small{font-size:.75rem;color:#596b60}.agenda-main strong{font-size:.94rem}
+.entry-menu summary{color:#395748;cursor:pointer;font-size:.79rem;width:max-content;padding:6px 6px 6px 0}
+.entry-menu .entry-actions{margin:0 0 6px}.entry-menu .entry-actions button{min-height:44px}
+.goal-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.goal-comparison>div{background:var(--soft);padding:8px 12px;border-radius:10px}
+.goal-comparison dt,.goal-comparison .goal-status{color:#51665a;font-size:.76rem}.goal-comparison dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+#new-product{min-width:0;margin:0;padding:12px;border:1px solid var(--line);border-radius:14px}
+#new-product legend{font-weight:700}.journal-table td{white-space:nowrap}
+[data-custom-unit][hidden],#new-product[hidden]{display:none}
+@media(min-width:740px){.goal-comparison{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.day-strip .date-dot{width:5px;height:5px;border-radius:50%;margin:3px 0;background:transparent}
+.day-strip .date-dot.has-entries{background:currentColor}

@@ -1,4 +1,5 @@
-import {bands, targetReached, dayScore, dayTotals, newMilestones, snapshotLine, mealVariant} from './daily-review.js?v=6.1';
+import {measures, metrics, weekTargets, targetStatus} from './planner-tools.js?v=6.2';
+import {bands, targetReached, dayScore, dayTotals, newMilestones, snapshotLine, mealVariant} from './daily-review.js?v=6.2';
 import {decimal, bothUnits, splitBatch, periodBounds, consumptionReport, normalizeSearch} from './portions-journal.js';
 import {CONFIG} from './config.js';
 import {FOODS,RECIPES} from './data.js';
@@ -43,7 +44,7 @@ async function reload(){
   if(!members.some(m=>m.user_id===active))active=session.user.id;
   if(!members.some(m=>m.user_id===active))active=members[0].user_id;
   localStorage.setItem('fuel-profile',active);
-  foods=merge(FOODS,list('food'));recipes=mergeRecipes().filter(r=>!r.hidden);
+  foods=merge(FOODS,list('food').filter(x=>x.payload.usage!=='extra'));recipes=mergeRecipes().filter(r=>!r.hidden);
   await seedPastGoals();
   await ensureProfileStock(active);stock=profileStock(foods,rows,active);
  }finally{refreshBusy=false;}
@@ -285,19 +286,32 @@ function compactTargets(owner) {
  return t && {kcal:t.kcal,p:t.p,c:t.c,f:t.f};
 }
 
-function dayGoals(owner,date) {
- return payload('scoreday',scoreKey(owner,date))?.targets || compactTargets(owner);
+function effectiveKey(owner,date){return 'goals:'+owner+':'+date;}
+function goalsAt(owner,date){
+ const snapshot=payload('scoreday',scoreKey(owner,date));
+ if(snapshot?.targets)return snapshot;
+ const history=list('scoreday').map(r=>r.payload).filter(x=>x.owner===owner&&x.effectiveDate).sort((a,b)=>a.effectiveDate.localeCompare(b.effectiveDate));
+ const known=history.filter(x=>x.effectiveDate<=date).at(-1);
+ if(known)return known;
+ return {targets:history[0]?.targets||compactTargets(owner),estimated:date<isoDate()};
 }
+function dayGoals(owner,date){return goalsAt(owner,date).targets;}
 
 async function seedPastGoals() {
  const existing=new Set(list('scoreday').map(r=>r.key)), additions=[];
+ const today=isoDate();
+ for(const {user_id:owner} of members){
+  if(list('scoreday').some(r=>r.payload.owner===owner&&r.payload.effectiveDate))continue;
+  const targets=compactTargets(owner);
+  if(targets)additions.push({space_id:CONFIG.space,kind:'scoreday',key:effectiveKey(owner,today),payload:{owner,effectiveDate:today,targets}});
+ }
  for(const {payload:m} of list('meal')){
   const key=scoreKey(m.profile,m.date);
   if(m.status!=='consumed'||existing.has(key))continue;
-  const targets=compactTargets(m.profile);
+  const {targets,estimated}=goalsAt(m.profile,m.date);
   if(!targets)continue;
   existing.add(key);
-  additions.push({space_id:CONFIG.space,kind:'scoreday',key,payload:{targets,estimated:true,seenAtTarget:[]}});
+  additions.push({space_id:CONFIG.space,kind:'scoreday',key,payload:{targets,estimated:!!estimated,seenAtTarget:[]}});
  }
  for(let i=0;i<additions.length;i+=100){
   checked(await db.from('fuel_items').upsert(additions.slice(i,i+100),{onConflict:'space_id,kind,key',ignoreDuplicates:true}));
@@ -305,7 +319,7 @@ async function seedPastGoals() {
  if(additions.length) rows=checked(await loadItems());
 }
 
-async function commitMeals(changes, celebrate=false) {
+async function commitMeals(changes, celebrate=false, products=[]) {
  const meals=list('meal'), removed=new Set(changes.map(x=>x.key));
  const after=[...meals.filter(m=>!removed.has(m.key)),...changes];
  const dates=new Map(), announcements=[];
@@ -316,17 +330,17 @@ async function commitMeals(changes, celebrate=false) {
  }
  const dailyChanges=[];
  for(const [key,m] of dates){
-  const old=row('scoreday',key), targets=old?.payload.targets||compactTargets(m.profile);
+  const old=row('scoreday',key), {targets,estimated}=goalsAt(m.profile,m.date);
   if(!targets)continue;
   const before=dayTotals(meals,m.profile,m.date).consumed;
   const next=dayTotals(after,m.profile,m.date).consumed, seen=old?.payload.seenAtTarget||[];
   const hits=celebrate?newMilestones(before,next,targets,seen):[];
   dailyChanges.push({kind:'scoreday',key,expectedRev:old?.rev??null,payload:{
-   estimated:m.date<isoDate(), ...old?.payload, targets, seenAtTarget:[...seen,...hits],lastChange:crypto.randomUUID()
+   estimated:!!estimated, ...old?.payload, targets, seenAtTarget:[...seen,...hits],lastChange:crypto.randomUUID()
   }});
   if(hits.length&&m.profile===active)announcements.push(hits);
  }
- await commitItems([...changes,...dailyChanges]);
+ await commitItems([...products,...changes,...dailyChanges]);
  return announcements.flat();
 }
 
@@ -352,8 +366,10 @@ function reviewDay(entries) {
  const {consumed,projected,pending,eaten}=dayTotals(entries,active,day), t=dayGoals(active,day);
  const future=day>isoDate(), shown=future?projected:consumed;
  const warning=calorieNotice(projected.kcal,t?.kcal);
+ const score=(future?(pending+eaten):eaten)?dayScore(shown,t):null;
  const values=n=>['kcal','p','c','f'].map((k,i)=>(n[k]==null?'?':round(n[k]))+' '+['kcal','g prot.','g gluc.','g lip.'][i]).join(' · ');
  return `<div class="section-title"><div><span class="eyebrow">TA JOURNÉE EN UN REGARD</span><h3 tabindex="-1" id="day-summary-title">${e(new Date(day+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</h3></div><span class="badge">${future?'Total prévu':'Consommé'}</span></div>
+ <p class="planner-score"><span>${future?'Score prévu':day===isoDate()?'Score en cours':'Score du jour'}</span><strong>${score??'—'} <small>/ 100</small></strong></p>
  ${macros(shown)}
  ${!future&&pending?`<p class="projection"><strong>Avec les repas prévus</strong> ${values(projected)}</p>`:future&&eaten?`<p class="projection"><strong>Déjà consommé</strong> ${values(consumed)}</p>`:''}
  ${t?`<div class="daily-progress">${[{key:'kcal',label:'Énergie'},...bands].map(b=>{
@@ -380,6 +396,9 @@ function updateWarnings() {
   if(fd.has('consumed'))dates=[date];
   const lines=draftLines.filter(l=>Number.isFinite(l.g)&&l.g>0);
   if(lines.length)portions=[{profile:active,n:nutrition(lines,foods)}];
+ }
+ if(form.id==='extra-form'){
+  const v=extraValues(form);if(fd.has('consumed'))dates=[date];if(v)portions=[{profile:active,n:v.n}];
  }
  if(form.id==='transfer-form'){
   const meal=row('meal',form.dataset.id);
@@ -445,20 +464,122 @@ function scoreHistory(report) {
  return {scores,average,estimate};
 }
 
+function plannerEntry({key,payload:m}) {
+ const id=e(key), done=m.status==='consumed';
+ return `<article class="agenda-entry"><div class="agenda-main"><div><small>${e(m.entryType==='extra'?extraCaption(m):labels[m.slot])}</small>
+ <strong>${e(m.name)}</strong><small>${m.n?.kcal==null?'?':round(m.n.kcal)} kcal · ${m.n?.p==null?'?':round(m.n.p,1)} g protéines</small></div>
+ <button class="consume-button ${done?'is-consumed':''}" data-action="meal-toggle" data-id="${id}" aria-pressed="${done}" aria-label="${done?'Annuler la consommation de':'Valider'} ${e(m.name)}">${icon('check')}${done?'Consommé':'Valider'}</button></div>
+ <details class="entry-menu"><summary>Options<span class="sr"> pour ${e(m.name)}</span></summary><div class="entry-actions">
+ <button data-action="meal-show" data-id="${id}">${done?'Ma portion':'Ajuster ma portion'}</button>
+ ${m.entryType!=='extra'?`<button data-action="extra" data-id="${id}">Ajouter un à-côté</button>`:''}
+ <button data-action="meal-transfer" data-id="${id}" data-mode="duplicate">Dupliquer</button>
+ <button data-action="meal-transfer" data-id="${id}" data-mode="move">Déplacer</button>
+ <button class="danger" data-action="meal-delete" data-id="${id}">Supprimer</button></div></details></article>`;
+}
+
+function dayStrip(dates,entries) {
+ return `<div class="day-strip" aria-label="Jours de la semaine">${dates.map(d=>{
+  const date=new Date(d+'T12:00:00'), count=entries.filter(x=>x.payload.date===d).length;
+  return `<button data-action="select-day" data-id="${d}" aria-label="${shortDay(d)} · ${count} entrée(s)" aria-pressed="${day===d}"><small>${date.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.','')}</small><strong>${date.getDate()}</strong><i aria-hidden="true" class="date-dot ${count?'has-entries':''}"></i></button>`;
+ }).join('')}</div>`;
+}
+
 function planner(){
- const dates=plannerView==='today'?[day]:weekDates(day),entries=list('meal').filter(x=>x.payload.profile===active);
- app.innerHTML=`<section class="page-heading"><span class="eyebrow">DE LA PLACE POUR TES ENVIES</span><h1>Ta semaine.<br><em>Bien nourrie.</em></h1><p class="muted">Un peu d’organisation, beaucoup de sérénité.</p></section><div class="planner-controls">${profileSelect()}<label>Jour sélectionné<input id="plan-day" type="date" value="${day}"></label><label>Repas à préparer<select id="meal-slot">${Object.entries(labels).map(([k,n])=>`<option value="${k}" ${k===slot?'selected':''}>${n}</option>`).join('')}</select></label></div><section class="panel daily-summary">${reviewDay(entries)}<div class="summary-actions"><button class="secondary" data-action="journal">${icon('calendar')}Mon historique</button><button class="primary" data-action="catalog">${icon('dish')}Choisir un plat</button><button class="secondary" data-action="manual-meal">${icon('plus')}Autre repas ou collation</button></div></section><div class="week-heading"><div class="segmented"><button data-action="planner-view" data-id="today" aria-pressed="${plannerView==='today'}">Aujourd’hui</button><button data-action="planner-view" data-id="week" aria-pressed="${plannerView==='week'}">Semaine</button></div><button class="primary" data-action="shopping">${icon('pantry')}Préparer mes courses</button><div class="week-navigation"><button class="icon-button" data-action="week" data-direction="-1" aria-label="Semaine précédente">${icon('chevron','rotate')}</button><span>${e(new Date(dates[0]+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))} — ${e(new Date(dates[dates.length-1]+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))}</span><button class="icon-button" data-action="week" data-direction="1" aria-label="Semaine suivante">${icon('chevron')}</button></div></div><div class="week">${dates.map(d=>`<article class="day ${d===day?'day-selected':''}"><button class="day-heading" data-action="select-day" data-id="${d}" aria-pressed="${d===day}"><span>${e(new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long'}))}</span><strong>${e(new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))}</strong></button>${entries.filter(x=>x.payload.date===d).sort((a,b)=>Object.keys(labels).indexOf(a.payload.slot)-Object.keys(labels).indexOf(b.payload.slot)).map(x=>`<div class="entry ${x.payload.status==='consumed'?'entry-consumed':''}"><span class="eyebrow">${labels[x.payload.slot]}</span><p><strong>${e(x.payload.name)}</strong></p><small>${x.payload.n.kcal==null?'?':round(x.payload.n.kcal)} kcal · ${round(x.payload.n.p)} g protéines</small><div class="entry-actions"><button class="text-button" data-action="meal-transfer" data-id="${x.key}" data-mode="duplicate">Dupliquer</button><button class="text-button" data-action="meal-transfer" data-id="${x.key}" data-mode="move">Déplacer</button><button class="text-button" data-action="meal-show" data-id="${x.key}">${x.payload.status==='consumed'?'Ma portion':'Ajuster ma portion'}</button><button class="consume-button ${x.payload.status==='consumed'?'is-consumed':''}" data-action="meal-toggle" data-id="${x.key}">${icon('check')}${x.payload.status==='consumed'?'Consommé':'Valider'}</button><button class="icon-button danger" data-action="meal-delete" data-id="${x.key}" aria-label="Supprimer ce repas">${icon('close')}</button></div></div>`).join('')||`<div class="day-empty">${icon('plus')}À toi de composer.</div>`}</article>`).join('')}</div>`;
+ if(plannerView==='today'&&day!==isoDate())plannerView='week';
+ const entries=list('meal').filter(x=>x.payload.profile===active), dates=weekDates(day);
+ const selected=entries.filter(x=>x.payload.date===day).sort((a,b)=>Object.keys(labels).indexOf(a.payload.slot)-Object.keys(labels).indexOf(b.payload.slot));
+ const meals=selected.filter(x=>x.payload.entryType!=='extra'), extras=selected.filter(x=>x.payload.entryType==='extra');
+ app.innerHTML=`<section class="page-heading compact-heading"><h1>Ton planning.</h1></section>
+ <div class="planner-controls">${profileSelect()}<label>Jour sélectionné<input id="plan-day" type="date" value="${day}"></label><label>Repas à préparer<select id="meal-slot">${Object.entries(labels).map(([k,n])=>`<option value="${k}" ${k===slot?'selected':''}>${n}</option>`).join('')}</select></label></div>
+ <div class="week-heading"><div class="segmented"><button data-action="planner-view" data-id="today" aria-pressed="${plannerView==='today'}">Aujourd’hui</button><button data-action="planner-view" data-id="week" aria-pressed="${plannerView==='week'}">Semaine</button></div>
+ <button class="secondary" data-action="shopping">${icon('pantry')}Préparer mes courses</button></div>
+ ${plannerView==='week'?`<div class="week-navigation"><button class="icon-button" data-action="week" data-direction="-1" aria-label="Semaine précédente">${icon('chevron','rotate')}</button><span>${shortDay(dates[0])} – ${shortDay(dates[6])}</span><button class="icon-button" data-action="week" data-direction="1" aria-label="Semaine suivante">${icon('chevron')}</button></div>${dayStrip(dates,entries)}`:''}
+ <section class="panel daily-summary">${reviewDay(entries)}<div class="summary-actions"><button class="secondary" data-action="journal">${icon('calendar')}Mon historique</button></div></section>
+ <section class="panel agenda"><div class="agenda-heading"><h2>Repas du jour</h2><button class="primary" data-action="catalog">${icon('plus')}Choisir un plat</button></div>
+ ${meals.map(plannerEntry).join('')||'<p class="muted">Aucun repas prévu.</p>'}
+ <div class="agenda-heading"><h2>À-côtés</h2><button class="secondary" data-action="extra">${icon('plus')}Ajouter un à-côté</button></div>
+ ${extras.map(plannerEntry).join('')||'<p class="muted">Un grignotage, un dessert ou un supplément au repas.</p>'}</section>`;
 }
 
 function catalogResults(q){$('#catalog-results').innerHTML=recipes.filter(r=>r.name.toLocaleLowerCase('fr').includes(q.toLocaleLowerCase('fr'))).map(r=>`<button data-action="detail" data-id="${r.id}">${e(r.name)} · ${r.prep+r.cook} min ${feasible(r,stock)?'✓':'· ingrédients à prévoir'}</button>`).join('')||'<p>Aucun plat trouvé.</p>';}
-function manualMeal(){
+function unitsField(unit) {
+ const custom=!measures.includes(unit);
+ return `<label>Mesure sans balance<select name="measurePreset">${measures.map(x=>`<option value="${e(x)}" ${x===unit?'selected':''}>${e(x)}</option>`).join('')}<option value="_other" ${custom?'selected':''}>Autre…</option></select></label>
+ <label data-custom-unit ${custom?'':'hidden'}>Nom de ta mesure<input name="unit" maxlength="50" value="${e(custom?unit:'')}" ${custom?'required':'disabled'}></label>`;
+}
+function chosenUnit(fd) {
+ return String((fd.get('measurePreset')==='_other'?fd.get('unit'):fd.get('measurePreset'))||'').trim();
+}
+
+function extraProducts(){return list('food').filter(x=>x.payload.usage==='extra').map(x=>({...x.payload,id:x.key}));}
+function allFood(id){return foods.find(f=>f.id===id)||payload('food',id);}
+function extraCaption(m){
+ const linked=m.withMeal && payload('meal',m.withMeal);
+ if(linked && linked.profile===m.profile && linked.date===m.date && linked.slot===m.slot)return 'Avec '+linked.name;
+ return m.slot==='snack'?'Grignotage':'En plus · '+(labels[m.slot]||'Repas');
+}
+function extraScreen(mealId) {
+ const meal=mealId && payload('meal',mealId),date=meal?.date||day;
+ const products=extraProducts().sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+ const opts=items=>items.map(f=>`<option value="${e(f.id)}">${e(f.name)}</option>`).join('');
+ const selectedSlot=meal?.slot||'snack';
+ open(`<h2>Ajouter un à-côté</h2><form id="extra-form" data-meal="${e(mealId||'')}">
+ <label>Produit<select name="product">${products.length?`<optgroup label="Vos produits">${opts(products)}</optgroup>`:''}<option value="_new">Nouveau produit…</option><optgroup label="Aliments du catalogue">${opts(foods)}</optgroup></select></label>
+ <fieldset id="new-product"><legend>Étiquette du produit</legend><label>Nom du produit<input name="productName" maxlength="100" placeholder="Yaourt vanille, biscuit avoine…" required></label>
+ ${targetForm({p:'',c:'',f:'',kcal:''})}${unitsField('pièce')}<label>Grammes par mesure<input name="grams" data-decimal inputmode="decimal" data-min=".1" data-max="2000" placeholder="Ex. 125 pour un pot" required></label>
+ <small>Ce produit sera disponible dans vos à-côtés.</small></fieldset>
+ <div class="form-grid"><label>Quantité<input name="amount" data-decimal inputmode="decimal" data-min=".001" value="1" required></label>
+ <label>Unité<select name="amountUnit"><option value="measure">Mesure</option><option value="grams">Grammes</option></select></label></div>
+ <div id="extra-preview" aria-live="polite"></div><div class="form-grid"><label>Jour<input name="date" type="date" value="${date}" required></label>
+ <label>Moment<select name="slot">${Object.entries(labels).map(([k,v])=>`<option value="${k}" ${selectedSlot===k?'selected':''}>${k==='snack'?'Grignotage / collation':'Avec le '+v.toLowerCase()}</option>`).join('')}</select></label></div>
+ ${meal?`<small>Depuis le plat « ${e(meal.name)} ».</small>`:''}
+ <label class="check"><input type="checkbox" name="consumed" ${date<=isoDate()?'checked':''}>Déjà consommé</label>
+ <div id="extra-days" ${date<=isoDate()?'hidden':''}>${weekPicker(date)}</div>${warningSlot()}
+ <button class="primary">Enregistrer l’à-côté</button></form>
+ <button class="text-button" data-action="manual-meal" data-id="${e(mealId||'')}">Composer avec plusieurs aliments</button>`);
+ refreshExtra();
+}
+function extraValues(form) {
+ const fd=new FormData(form),fresh=fd.get('product')==='_new';
+ const product=fresh?{id:stableKey(form,'product'),name:String(fd.get('productName')||'').trim(),usage:'extra',category:'À-côtés',
+  ...Object.fromEntries(['p','c','f','kcal','grams'].map(k=>[k,decimal(fd.get(k))])),unit:chosenUnit(fd),step:.5}:allFood(fd.get('product'));
+ if(!product?.name||!product.unit||!(product.grams>0)||['p','c','f','kcal'].some(k=>!Number.isFinite(product[k])||product[k]<0)||product.p+product.c+product.f>101)return null;
+ const g=decimal(fd.get('amount'))*(fd.get('amountUnit')==='measure'?product.grams:1);
+ if(!Number.isFinite(g)||g<=0||g>2000)return null;
+ const line=snapshotLine({id:product.id,g},product);
+ return {product,fresh,line,n:nutrition([line],[product])};
+}
+function refreshExtra(){
+ const form=$('#extra-form'),fd=new FormData(form),fresh=form.elements.product.value==='_new';
+ const fields=$('#new-product');fields.hidden=!fresh;fields.disabled=!fresh;
+ const unit=fresh?chosenUnit(new FormData(form)):allFood(fd.get('product'))?.unit;
+ form.elements.amountUnit.options[0].textContent=unit||'Mesure';
+ $('#extra-days').hidden=form.elements.consumed.checked;
+ const v=extraValues(form);
+ $('#extra-preview').innerHTML=v?`<p>${e(bothUnits(v.line.g,v.product))}</p>${macros(v.n)}`:'';
+ updateWarnings();
+}
+async function recordExtra(form,fd){
+ const v=extraValues(form);if(!v)throw Error('Vérifie le nom, les valeurs nutritionnelles et la quantité (2 000 g maximum).');
+ const consumed=fd.has('consumed'),dates=consumed?[String(fd.get('date'))]:selectedDates(fd);
+ const changes=dates.map(date=>({kind:'meal',key:stableKey(form,'extra:'+date),expectedRev:null,payload:{
+  profile:active,kitchenProfile:active,date,slot:fd.get('slot'),entryType:'extra',withMeal:form.dataset.meal||null,
+  name:v.product.name,status:consumed?'consumed':'planned',nutritionVersion:6,n:v.n,lines:[v.line]
+ }}));
+ const products=v.fresh?[{kind:'food',key:v.product.id,expectedRev:null,payload:v.product}]:[];
+ const hits=await commitMeals(changes,consumed,products);
+ day=dates[0];close();planner();announceMilestone(hits);
+}
+
+function manualMeal(mealId){
+ const meal=mealId && payload('meal',mealId);
  draftLines=[];
- open(`<span class="eyebrow">CHAQUE INGRÉDIENT COMPTE</span><h2>Un autre repas ?</h2><p class="muted">Ajoute les aliments consommés et leurs quantités. Les macros et les calories sont calculées à partir de ces ingrédients.</p><form id="manual-form"><label>Nom<input name="name" maxlength="100" required placeholder="Mon petit déjeuner, ma collation…"></label><div class="form-grid"><label>Date<input type="date" name="date" value="${day}" required></label><label>Moment<select name="slot">${Object.entries(labels).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label></div><div id="draft-lines"></div><div id="draft-nutrition"></div>${ingredientPicker()}<label class="check"><input type="checkbox" name="consumed" checked>Déjà consommé</label><div id="manual-days" hidden>${weekPicker(day)}</div>${warningSlot()}<button class="primary">Enregistrer ce repas ${icon('check')}</button></form>`);renderDraft();
+ open(`<span class="eyebrow">À-CÔTÉS</span><h2>Composer un à-côté</h2><p class="muted">Ajoute les aliments consommés et leurs quantités. Les macros et les calories sont calculées à partir de ces ingrédients.</p><form id="manual-form" data-meal="${e(mealId||'')}"><label>Nom<input name="name" maxlength="100" required placeholder="Yaourt et biscuits…"></label><div class="form-grid"><label>Date<input type="date" name="date" value="${meal?.date||day}" required></label><label>Moment<select name="slot">${Object.entries(labels).map(([k,n])=>`<option value="${k}" ${k===(meal?.slot||'snack')?'selected':''}>${n}</option>`).join('')}</select></label></div><div id="draft-lines"></div><div id="draft-nutrition"></div>${ingredientPicker()}<label class="check"><input type="checkbox" name="consumed" ${(meal?.date||day)<=isoDate()?'checked':''}>Déjà consommé</label><div id="manual-days" ${(meal?.date||day)<=isoDate()?'hidden':''}>${weekPicker(meal?.date||day)}</div>${warningSlot()}<button class="primary">Enregistrer l’à-côté ${icon('check')}</button></form>`);renderDraft();
 }
 
 function foodEditor(id){
  const f=foods.find(f=>f.id===id)||{id:'',name:'',kcal:null,p:0,c:0,f:0,grams:100,step:.5,unit:'portion',category:'Autres',source:'Étiquette personnelle'};
- open(`<span class="eyebrow">TON CATALOGUE, À TA MAIN</span><h2>${id?'Ajuster':'Ajouter'} un aliment.</h2>${!id?`<label>Ou modifier un aliment existant<select id="food-edit-select"><option value="">Un nouvel aliment…</option>${foods.map(x=>`<option value="${x.id}">${e(x.name)}</option>`).join('')}</select></label>`:''}<form id="food-form" data-id="${e(f.id)}"><label>Nom et état<input name="name" value="${e(f.name)}" placeholder="Riz sec, lentilles cuites…" maxlength="100" required></label><label>Catégorie<select name="category">${[...new Set(foods.map(x=>x.category).concat('Autres'))].map(c=>`<option ${c===f.category?'selected':''}>${e(c)}</option>`).join('')}</select></label><div class="form-section"><h3>Les macros pour 100 g.</h3><p class="muted">Recopie les protéines, glucides et lipides de ton étiquette.</p>${targetForm(f,'','food')}<p class="source-note">${e(f.source||'Valeurs saisies manuellement')}${f.sourceNote?'<br>'+e(f.sourceNote):''}${safeURL(f.sourceURL)?`<br><a href="${e(safeURL(f.sourceURL))}" target="_blank" rel="noopener noreferrer">Consulter la source</a>`:''}</p><small class="muted">Calories et macros sont recopiées séparément pour 100 g, dans le même état (sec, cru, cuit ou égoutté). Aucune conversion 4/4/9 n’est utilisée.</small></div><label>Nom d’une mesure sans balance<input name="unit" value="${e(f.unit)}" placeholder="cuillère à soupe, tranche, pièce…" required maxlength="50"></label><div class="form-grid"><label>Grammes par mesure<input name="grams" type="text" data-decimal inputmode="decimal" data-min=".1" data-max="2000" step=".1" value="${f.grams}" required></label><label>Pas de mesure<select name="step">${[.25,.5,1].map(v=>`<option value="${v}" ${Number(f.step)===v?'selected':''}>${v===.25?'Quart':v===.5?'Demi':'Entier'}</option>`).join('')}</select></label></div><small class="muted">Utilise « pièce » pour un aliment indivisible comme l’œuf ou le wrap.</small><label>Source / marque<input name="source" value="${e(f.source)}" maxlength="200" required></label><button class="primary">Enregistrer cet aliment ${icon('check')}</button></form>`);
+ open(`<span class="eyebrow">TON CATALOGUE, À TA MAIN</span><h2>${id?'Ajuster':'Ajouter'} un aliment.</h2>${!id?`<label>Ou modifier un aliment existant<select id="food-edit-select"><option value="">Un nouvel aliment…</option>${foods.map(x=>`<option value="${x.id}">${e(x.name)}</option>`).join('')}</select></label>`:''}<form id="food-form" data-id="${e(f.id)}"><label>Nom et état<input name="name" value="${e(f.name)}" placeholder="Riz sec, lentilles cuites…" maxlength="100" required></label><label>Catégorie<select name="category">${[...new Set(foods.map(x=>x.category).concat('Autres'))].map(c=>`<option ${c===f.category?'selected':''}>${e(c)}</option>`).join('')}</select></label><div class="form-section"><h3>Les macros pour 100 g.</h3><p class="muted">Recopie les protéines, glucides et lipides de ton étiquette.</p>${targetForm(f,'','food')}<p class="source-note">${e(f.source||'Valeurs saisies manuellement')}${f.sourceNote?'<br>'+e(f.sourceNote):''}${safeURL(f.sourceURL)?`<br><a href="${e(safeURL(f.sourceURL))}" target="_blank" rel="noopener noreferrer">Consulter la source</a>`:''}</p><small class="muted">Calories et macros sont recopiées séparément pour 100 g, dans le même état (sec, cru, cuit ou égoutté). Aucune conversion 4/4/9 n’est utilisée.</small></div>${unitsField(f.unit)}<div class="form-grid"><label>Grammes par mesure<input name="grams" type="text" data-decimal inputmode="decimal" data-min=".1" data-max="2000" step=".1" value="${f.grams}" required></label><label>Pas de mesure<select name="step">${[.25,.5,1].map(v=>`<option value="${v}" ${Number(f.step)===v?'selected':''}>${v===.25?'Quart':v===.5?'Demi':'Entier'}</option>`).join('')}</select></label></div><small class="muted">Utilise « pièce » pour un aliment indivisible comme l’œuf ou le wrap.</small><label>Source / marque<input name="source" value="${e(f.source)}" maxlength="200" required></label><button class="primary">Enregistrer cet aliment ${icon('check')}</button></form>`);
 }
 
 let draftLines=[];
@@ -507,7 +628,7 @@ document.addEventListener('click',async ev=>{
  const asyncAction=['refresh','logout','favorite','stock','clear-stock','delete-recipe','meal-toggle','meal-delete'].includes(a);
  try{
   if(asyncAction){b.disabled=true;b.setAttribute('aria-busy','true');}
-  if(a==='select-day'){day=id;planner();const title=$('#day-summary-title');title.focus({preventScroll:true});title.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});return;}
+  if(a==='select-day'){day=id;planner();app.querySelector('.day-strip [aria-pressed=true]')?.focus({preventScroll:true});return;}
   if(a==='journal'){showJournal('week',day);return;}
   if(a==='batch'){batchScreen(b.dataset.id);return;}
   if(a==='multiply-batch'){prefillBatch();return;}
@@ -552,7 +673,8 @@ document.addEventListener('click',async ev=>{
   }
   else if(a==='remove-line'){draftLines.splice(Number(b.dataset.index),1);renderDraft();}
   else if(a==='catalog'){open('<h2>Choisir un plat pour plus tard</h2><p>Tout le catalogue est accessible pour planifier, même si des ingrédients manquent.</p><label>Rechercher<input id="catalog-search" type="search" placeholder="Nom du plat…"></label><div id="catalog-results" class="stack section"></div>');catalogResults('');}
-  else if(a==='manual-meal')manualMeal();
+  else if(a==='extra')extraScreen(id);
+  else if(a==='manual-meal')manualMeal(id);
   else if(a==='meal-toggle'){const m=row('meal',id),p=m.payload,consuming=p.status!=='consumed';
    const hits=await commitMeals([{kind:'meal',key:id,expectedRev:m.rev,payload:{...p,status:consuming?'consumed':'planned'}}],consuming);planner();announceMilestone(hits);}
   else if(a==='meal-delete'){const old=payload('meal',id);await write(()=>remove('meal',id));planner();offerUndo(old.status==='consumed'?'Repas retiré du planning et de ton historique.':'Repas retiré.',async()=>{if(row('meal',id))throw Error('Ce repas a déjà été rétabli.');await save('meal',id,old);planner();});}
@@ -565,10 +687,11 @@ document.addEventListener('input',ev=>{
  const t=ev.target;
  if(t.matches('[data-decimal]'))validateDecimal(t);
  if(t.matches('.portion-amount') && t.value.trim() && t.validity.valid)updateTypedPortion(t);
+ if(t.form?.id==='extra-form' && t.tagName==='INPUT' && t.type!=='checkbox')refreshExtra();
  if(t.id==='ingredient-search')renderIngredientOptions(t.value);
  if(t.matches('[data-batch-food]')||t.id==='batch-count')updateBatchPreview();
  if(t.matches('.inventory-line input')) {
-  const f=foods.find(f=>'qty_'+f.id===t.name), g=decimal(t.value)*Number(t.dataset.factor);
+  const f=allFood(t.name.slice(4)), g=decimal(t.value)*Number(t.dataset.factor);
   t.parentElement.querySelector('output').textContent=Number.isFinite(g)?bothUnits(g,f):'';
  }
  if(t.id==='recipe-search'){search=t.value;visibleLimit=24;cards();}
@@ -584,6 +707,8 @@ document.addEventListener('change',async ev=>{
   if(t.id==='journal-period' || t.id==='journal-date'){if($('#journal-date').value)showJournal($('#journal-period').value,$('#journal-date').value);}
   if(t.id==='active-profile'||t.id==='global-profile'){active=t.value;localStorage.setItem('fuel-profile',active);await ensureProfileStock(active);stock=profileStock(foods,rows,active);visibleLimit=24;render();}
   if(t.id==='plan-day'){day=t.value||isoDate();planner();}
+  if(t.name==='measurePreset'){const wrap=t.form.querySelector('[data-custom-unit]'),input=wrap.querySelector('input');wrap.hidden=t.value!=='_other';input.disabled=wrap.hidden;input.required=!wrap.hidden;if(!wrap.hidden)input.focus();}
+  if(t.form?.id==='extra-form')refreshExtra();
   if(t.form?.id==='meal-ingredients')refreshVariant();
   else if(t.form?.querySelector('.meal-warning'))updateWarnings();
   if(t.name==='consumed' && $('#manual-days'))$('#manual-days').hidden=t.checked;
@@ -603,9 +728,10 @@ document.addEventListener('submit',async ev=>{
  ev.preventDefault();const form=ev.target,fd=new FormData(form),button=form.querySelector('button[type="submit"],button.primary,button.accent');
  try{
   if(button){button.disabled=true;button.setAttribute('aria-busy','true');}
-  for(const input of form.querySelectorAll('[data-decimal]')){
+  for(const input of form.querySelectorAll('[data-decimal]:not(:disabled)')){
    if(!validateDecimal(input)){input.reportValidity();return;}
   }
+  if(form.id==='extra-form'){await recordExtra(form,fd);return;}
   if(form.id==='meal-ingredients'){
    const item=row('meal',form.dataset.id);
    if(!item||item.rev!==Number(form.dataset.rev)||item.payload.status!=='planned')throw Error('Cette portion a changé. Rouvre-la avant de la modifier.');
@@ -625,7 +751,9 @@ document.addEventListener('submit',async ev=>{
    const p={name:String(fd.get('name')).trim(),sex:fd.get('sex'),scale:fd.has('scale'),adultEligible:fd.has('adultEligible')};
    for(const k of ['age','height','weight','goalWeight','activity','sessions','duration','deficit','manualP','manualC','manualF'])p[k]=num(fd,k);
    for(const [k,v]of [['proteinRatio',1.8],['carbRatio',3],['fatRatio',.8]])p[k]=fd.get(k)?num(fd,k):v;
-   targets(p);await save('profile',active,p);close();render();toast('Profil et objectifs enregistrés.');
+   const {kcal,p:protein,c,f}=targets(p),date=isoDate(),key=effectiveKey(active,date);
+   await commitItems([{kind:'profile',key:active,expectedRev:row('profile',active)?.rev??null,payload:p},
+    {kind:'scoreday',key,expectedRev:row('scoreday',key)?.rev??null,payload:{owner:active,effectiveDate:date,targets:{kcal,p:protein,c,f}}}]);close();render();toast('Profil et objectifs enregistrés.');
   }
   else if(form.id==='plan-form'){
    const r=recipes.find(r=>r.id===detail.rid);
@@ -639,15 +767,15 @@ document.addEventListener('submit',async ev=>{
    const consumed=fd.has('consumed'),dates=consumed?[String(fd.get('date'))]:selectedDates(fd);
    const changes=dates.map(date=>({kind:'meal',key:stableKey(form,'manual:'+date),expectedRev:null,payload:{
     kitchenProfile:active,profile:active,date,slot:fd.get('slot'),name:String(fd.get('name')).trim(),
-    status:consumed?'consumed':'planned',nutritionVersion:4,n,lines
+    status:consumed?'consumed':'planned',entryType:'extra',withMeal:form.dataset.meal||null,nutritionVersion:4,n,lines
    }}));
    const hits=await commitMeals(changes,consumed);day=dates[0];close();planner();announceMilestone(hits);
   }
   else if(form.id==='food-form'){
-   const f={id:form.dataset.id||'f_'+crypto.randomUUID(),name:String(fd.get('name')).trim(),category:fd.get('category'),unit:String(fd.get('unit')).trim(),source:String(fd.get('source')).trim(),energySource:String(fd.get('source')).trim()};
+   const f={id:form.dataset.id||'f_'+crypto.randomUUID(),name:String(fd.get('name')).trim(),category:fd.get('category'),unit:chosenUnit(fd),source:String(fd.get('source')).trim(),energySource:String(fd.get('source')).trim()};
    for(const k of ['p','c','f','kcal','grams','step'])f[k]=num(fd,k);
    if(fd.get('kcal')===''||!Number.isFinite(f.kcal)||f.kcal<0||f.kcal>1000)throw Error('Renseigne les kcal pour 100 g.');
-   if(!f.name||f.grams<=0||f.step<=0||[f.p,f.c,f.f].some(v=>v<0||v>100||!Number.isFinite(v))||f.p+f.c+f.f>101)throw Error('Valeurs alimentaires invalides.');
+   if(!f.name||!f.unit||f.grams<=0||f.step<=0||[f.p,f.c,f.f].some(v=>v<0||v>100||!Number.isFinite(v))||f.p+f.c+f.f>101)throw Error('Valeurs alimentaires invalides.');
    await save('food',f.id,f);close();await reload();render();toast('Aliment enregistré.');
   }
   else if(form.id==='recipe-form'){
@@ -684,19 +812,19 @@ function openShopping(){
  const dates=weekDates(day);grocery={profile:active,from:dates[0],to:dates[6]};shoppingScreen();
 }
 function groceryRows(){return shoppingNeeds(list('meal'),rows,grocery.profile,grocery.from,grocery.to);}
-function quantityText(id,g){const f=foods.find(f=>f.id===id);return f?bothUnits(g,f):`${round(g,1)} g`;}
+function quantityText(id,g){const f=allFood(id);return f?bothUnits(g,f):`${round(g,1)} g`;}
 function shoppingScreen(){
  const incomplete=list('meal').filter(x=>{const m=x.payload;return (m.kitchenProfile||m.profile)===grocery.profile&&m.date>=grocery.from&&m.date<=grocery.to&&m.status!=='consumed'&&!m.lines?.length;}).length;
  const needs=groceryRows(),known=needs.filter(n=>n.toBuyG!==null),buy=known.filter(n=>n.toBuyG>0),unknown=needs.filter(n=>n.toBuyG===null);
  const key=stockKey(grocery.profile,grocery.from+':'+grocery.to),state=payload('shopping',key)||{};
- open(`<span class="eyebrow">LES COURSES, SIMPLEMENT</span><h2>Pour cuisiner chez ${e(name(grocery.profile))}.</h2><p class="muted">Repas prévus seulement, y compris les deux portions préparées dans cette cuisine. Les repas consommés sont exclus.</p><form id="shopping-range"><div class="form-grid"><label>Du<input name="from" type="date" value="${grocery.from}" required></label><label>Au<input name="to" type="date" value="${grocery.to}" required></label></div><button class="secondary">Actualiser la période</button></form><div class="section"><button class="primary" data-action="inventory">1. Vérifier les quantités chez moi</button><p class="muted">Reconfirme ton stock avant chaque liste. Les quantités ne sont pas déduites automatiquement après un repas. Sans balance, les conversions restent approximatives.</p></div>${incomplete?`<p class="notice">${incomplete} ancien(s) repas sans ingrédients quantifiés : cette liste est incomplète. Replanifie ces repas à partir de leur recette.</p>`:''}<h3>2. Ta liste à acheter · ${buy.length} aliment(s)</h3>${buy.length?`<div class="shopping-list">${buy.map(n=>`<label class="shopping-item"><input type="checkbox" data-shopping="${n.id}" data-amount="${n.toBuyG}" ${state.checked?.[n.id]===n.toBuyG?'checked':''}><span><strong>${e(foods.find(f=>f.id===n.id)?.name||n.id)}</strong><small>${e(quantityText(n.id,n.toBuyG))} à acheter · besoin ${e(quantityText(n.id,n.requiredG))} · stock ${e(quantityText(n.id,n.availableG))}</small>${n.updatedAt?`<small>Stock relevé le ${e(new Date(n.updatedAt).toLocaleString('fr-FR'))}</small>`:''}</span></label>`).join('')}</div>`:'<p class="notice">'+(needs.length?'Aucun achat confirmé pour les aliments quantifiés.':'Aucun repas prévu dans cette cuisine sur cette période.')+'</p>'}${unknown.length?`<div class="notice"><h3>${unknown.length} quantité(s) à confirmer</h3><p>La liste reste incomplète tant que ces stocks ne sont pas renseignés.</p><ul>${unknown.map(n=>`<li>${e(foods.find(f=>f.id===n.id)?.name||n.id)} · besoin ${e(quantityText(n.id,n.requiredG))}</li>`).join('')}</ul><button data-action="inventory">Compléter mon stock</button></div>`:''}<details class="section"><summary>Déjà couverts par ton stock (${known.filter(n=>n.toBuyG===0).length})</summary><ul>${known.filter(n=>n.toBuyG===0).map(n=>`<li>${e(foods.find(f=>f.id===n.id)?.name||n.id)} · besoin ${e(quantityText(n.id,n.requiredG))}</li>`).join('')}</ul></details><button data-action="copy-shopping">Copier la liste</button><p class="muted footnote">Cocher un achat ne modifie pas ton frigo. Les produits secs, cuits ou égouttés gardent l’état indiqué ; vérifie les poids égouttés et les conditionnements en magasin.</p>`);
+ open(`<span class="eyebrow">LES COURSES, SIMPLEMENT</span><h2>Pour cuisiner chez ${e(name(grocery.profile))}.</h2><p class="muted">Repas prévus seulement, y compris les deux portions préparées dans cette cuisine. Les repas consommés sont exclus.</p><form id="shopping-range"><div class="form-grid"><label>Du<input name="from" type="date" value="${grocery.from}" required></label><label>Au<input name="to" type="date" value="${grocery.to}" required></label></div><button class="secondary">Actualiser la période</button></form><div class="section"><button class="primary" data-action="inventory">1. Vérifier les quantités chez moi</button><p class="muted">Reconfirme ton stock avant chaque liste. Les quantités ne sont pas déduites automatiquement après un repas. Sans balance, les conversions restent approximatives.</p></div>${incomplete?`<p class="notice">${incomplete} ancien(s) repas sans ingrédients quantifiés : cette liste est incomplète. Replanifie ces repas à partir de leur recette.</p>`:''}<h3>2. Ta liste à acheter · ${buy.length} aliment(s)</h3>${buy.length?`<div class="shopping-list">${buy.map(n=>`<label class="shopping-item"><input type="checkbox" data-shopping="${n.id}" data-amount="${n.toBuyG}" ${state.checked?.[n.id]===n.toBuyG?'checked':''}><span><strong>${e(allFood(n.id)?.name||n.id)}</strong><small>${e(quantityText(n.id,n.toBuyG))} à acheter · besoin ${e(quantityText(n.id,n.requiredG))} · stock ${e(quantityText(n.id,n.availableG))}</small>${n.updatedAt?`<small>Stock relevé le ${e(new Date(n.updatedAt).toLocaleString('fr-FR'))}</small>`:''}</span></label>`).join('')}</div>`:'<p class="notice">'+(needs.length?'Aucun achat confirmé pour les aliments quantifiés.':'Aucun repas prévu dans cette cuisine sur cette période.')+'</p>'}${unknown.length?`<div class="notice"><h3>${unknown.length} quantité(s) à confirmer</h3><p>La liste reste incomplète tant que ces stocks ne sont pas renseignés.</p><ul>${unknown.map(n=>`<li>${e(allFood(n.id)?.name||n.id)} · besoin ${e(quantityText(n.id,n.requiredG))}</li>`).join('')}</ul><button data-action="inventory">Compléter mon stock</button></div>`:''}<details class="section"><summary>Déjà couverts par ton stock (${known.filter(n=>n.toBuyG===0).length})</summary><ul>${known.filter(n=>n.toBuyG===0).map(n=>`<li>${e(allFood(n.id)?.name||n.id)} · besoin ${e(quantityText(n.id,n.requiredG))}</li>`).join('')}</ul></details><button data-action="copy-shopping">Copier la liste</button><p class="muted footnote">Cocher un achat ne modifie pas ton frigo. Les produits secs, cuits ou égouttés gardent l’état indiqué ; vérifie les poids égouttés et les conditionnements en magasin.</p>`);
  modal.querySelectorAll('[data-shopping]').forEach(input=>input.addEventListener('change',async()=>{input.disabled=true;try{const before=payload('shopping',key)||{},checkedItems={...before.checked};if(input.checked)checkedItems[input.dataset.shopping]=Number(input.dataset.amount);else delete checkedItems[input.dataset.shopping];await save('shopping',key,{profile:grocery.profile,from:grocery.from,to:grocery.to,checked:checkedItems});}catch(err){input.checked=!input.checked;fail(err);}finally{input.disabled=false;}}));
 }
 let inventoryIds=[];
 function inventoryScreen(){
  const needed=grocery?new Set(groceryRows().map(n=>n.id)):new Set();
- inventoryIds=foods.filter(f=>stock.has(f.id)&&f.id!=='water').sort((a,b)=>Number(needed.has(b.id))-Number(needed.has(a.id))||a.name.localeCompare(b.name,'fr')).map(f=>f.id);
- const line=id=>{const f=foods.find(f=>f.id===id),own=payload('stock',stockKey(active,id)),grams=gramsFor(f),q=own?.quantityG==null?null:formatQuantity(own.quantityG,f,grams);return `<label class="inventory-line"><strong>${e(f.name)}</strong><small>${needed.has(id)?'Nécessaire pour cette période':'Autre aliment présent'} · ${e(grams?'g':f.unit)}${own?.quantityUpdatedAt?' · relevé '+e(new Date(own.quantityUpdatedAt).toLocaleDateString('fr-FR')):''}</small><input name="qty_${id}" type="text" data-decimal inputmode="decimal" data-min="0" data-max="${grams?100000:100000/f.grams}" step="any" value="${q?.value??''}" placeholder="Quantité inconnue" data-factor="${grams?1:f.grams}" data-initial="${q?.value??''}" data-original="${own?.quantityG??''}"><output>${own?.quantityG==null?'':e(bothUnits(own.quantityG,f))}</output><small>0 = il n’en reste plus · vide = je ne sais pas</small></label>`;};
+ inventoryIds=[...foods.filter(f=>stock.has(f.id)),...extraProducts().filter(f=>needed.has(f.id))].filter(f=>f.id!=='water').sort((a,b)=>Number(needed.has(b.id))-Number(needed.has(a.id))||a.name.localeCompare(b.name,'fr')).map(f=>f.id);
+ const line=id=>{const f=allFood(id),own=payload('stock',stockKey(active,id)),grams=gramsFor(f),q=own?.quantityG==null?null:formatQuantity(own.quantityG,f,grams);return `<label class="inventory-line"><strong>${e(f.name)}</strong><small>${needed.has(id)?'Nécessaire pour cette période':'Autre aliment présent'} · ${e(grams?'g':f.unit)}${own?.quantityUpdatedAt?' · relevé '+e(new Date(own.quantityUpdatedAt).toLocaleDateString('fr-FR')):''}</small><input name="qty_${id}" type="text" data-decimal inputmode="decimal" data-min="0" data-max="${grams?100000:100000/f.grams}" step="any" value="${q?.value??''}" placeholder="Quantité inconnue" data-factor="${grams?1:f.grams}" data-initial="${q?.value??''}" data-original="${own?.quantityG??''}"><output>${own?.quantityG==null?'':e(bothUnits(own.quantityG,f))}</output><small>0 = il n’en reste plus · vide = je ne sais pas</small></label>`;};
  open(`<span class="eyebrow">UN PETIT TOUR DES PLACARDS</span><h2>Combien t’en reste-t-il ?</h2><p class="muted">Quantités utilisables dans l’état indiqué. ${profile(active)?.scale===false?'Les mesures donnent une estimation, à calibrer sur les emballages.':'Les unités suivent tes réglages de mesure.'} Tu peux laisser une quantité inconnue.</p><form id="inventory-form"><div class="inventory-grid">${inventoryIds.filter(id=>needed.has(id)||!grocery).map(line).join('')}</div>${grocery?`<details class="section"><summary>Les autres aliments présents (${inventoryIds.filter(id=>!needed.has(id)).length})</summary><div class="inventory-grid">${inventoryIds.filter(id=>!needed.has(id)).map(line).join('')}</div></details>`:''}<button class="primary">Confirmer mon stock ${icon('check')}</button></form>`);
 }
 function transferScreen(id,mode){
@@ -718,7 +846,7 @@ async function actionV4(a,b){
  else if(a==='inventory'){if(route!=='planner')grocery=null;inventoryScreen();}
  else if(a==='meal-transfer')transferScreen(id,b.dataset.mode);
  else if(a==='relax'){if(id==='kind')recipeKind='all';if(id==='source')proteinFilter='all';if(id==='search')search='';ideas();}
- else if(a==='copy-shopping'){const needs=groceryRows(),text=`Courses · ${name(grocery.profile)} · ${grocery.from} au ${grocery.to}\n`+needs.filter(n=>n.toBuyG===null||n.toBuyG>0).map(n=>`${foods.find(f=>f.id===n.id)?.name||n.id} : ${n.toBuyG===null?'stock à confirmer (besoin '+quantityText(n.id,n.requiredG)+')':quantityText(n.id,n.toBuyG)}`).join('\n');try{await navigator.clipboard.writeText(text);toast('Liste copiée.');}catch{open(`<h2>Ta liste à copier</h2><textarea readonly rows="14">${e(text)}</textarea>`);}}
+ else if(a==='copy-shopping'){const needs=groceryRows(),text=`Courses · ${name(grocery.profile)} · ${grocery.from} au ${grocery.to}\n`+needs.filter(n=>n.toBuyG===null||n.toBuyG>0).map(n=>`${allFood(n.id)?.name||n.id} : ${n.toBuyG===null?'stock à confirmer (besoin '+quantityText(n.id,n.requiredG)+')':quantityText(n.id,n.toBuyG)}`).join('\n');try{await navigator.clipboard.writeText(text);toast('Liste copiée.');}catch{open(`<h2>Ta liste à copier</h2><textarea readonly rows="14">${e(text)}</textarea>`);}}
  else return false;return true;
 }
 async function submitV4(form,fd){
@@ -842,6 +970,33 @@ function submitUpdates(form) {
  return true;
 }
 
+function historicalGoal(date) {
+ return goalsAt(active,date);
+}
+
+function goalComparison(total,targets,showStatus) {
+ return `<dl class="goal-comparison">${metrics.map(m=>{
+  const amount=total?.[m.key], goal=targets?.[m.key], fmt=n=>Number.isFinite(n)?n.toLocaleString('fr-FR',{maximumFractionDigits:m.key==='kcal'?0:1}):'—';
+  return `<div><dt>${m.label}</dt><dd>${fmt(amount)} / ${fmt(goal)} ${m.unit}</dd>${showStatus?`<dd class="goal-status">${targetStatus(amount,goal,m)}</dd>`:''}</div>`;
+ }).join('')}</dl>`;
+}
+
+function periodGoalReview(period,anchor,report){
+ if(period!=='day'&&period!=='week')return '';
+ if(period==='day'){
+  const g=historicalGoal(anchor);
+  return `<h3>Consommé / cible du jour</h3>${goalComparison(report.count?report.totals:null,g.targets,!!report.count)}${g.estimated?'<small class="muted">Cibles estimées à partir du profil.</small>':''}`;
+ }
+ const dates=weekDates(anchor), targets=weekTargets(dates,historicalGoal);
+ const completed=dates[6]<isoDate(), allLogged=report.days.size===7;
+ const verdict=completed&&allLogged;
+ return `<section class="week-targets"><h3>Consommé / cible de la semaine</h3>
+ <p>${completed?(allLogged?'Bilan sur sept jours renseignés.':'Bilan partiel · '+report.days.size+' jours renseignés sur 7.'):('Semaine '+(dates[0]>isoDate()?'à venir':'en cours')+' · '+report.days.size+' jours renseignés sur 7.')}</p>
+ ${goalComparison(report.count?report.totals:null,targets.totals,!!report.count)}
+ <small class="muted">${verdict?'Les macros sont évaluées selon les zones du score. L’énergie est comparée à sa cible en kcal.':'Comparaison provisoire au total des sept jours. Une journée sans saisie reste inconnue.'}
+ ${targets.estimated?'Certaines cibles sont estimées à partir du profil.':''}</small></section>`;
+}
+
 function showJournal(period,anchor) {
  const [from,to]=periodBounds(anchor,period);
  const report=consumptionReport(list('meal'),active,from,to);
@@ -850,7 +1005,14 @@ function showJournal(period,anchor) {
  const periods={day:'Jour',week:'Semaine',month:'Mois',year:'Année'};
  const field=k=>report.totals[k]==null?null:report.totals[k]/report.days.size;
  const fmt=(n,d=1)=>n==null?'Inconnu':n.toLocaleString('fr-FR',{maximumFractionDigits:d});
- open(`<h2>Mon historique</h2><p>${e(name(active))} · repas marqués « Consommé »</p><div class="form-grid"><label>Période<select id="journal-period">${Object.entries(periods).map(([v,n])=>`<option value="${v}" ${v===period?'selected':''}>${n}</option>`).join('')}</select></label><label>Date de référence<input type="date" id="journal-date" value="${e(anchor)}"></label></div><h3>${format(from)}${from===to?'':' – '+format(to)}</h3>${report.count?`<p>${report.count} repas enregistré(s) sur ${report.days.size} jour(s).</p><section class="history-score"><div><span class="eyebrow">${period==='day'?'SCORE DU JOUR':'SCORE MOYEN'}</span><strong>${history.average??'—'}<small> / 100</small></strong></div><p>${history.scores.size?history.scores.size+' journée'+(history.scores.size>1?'s renseignées':' renseignée'):'Disponible après une journée renseignée et terminée.'}</p></section>${history.estimate?'<small class="muted">* Objectifs du jour indisponibles. Ce score utilise les objectifs connus lors de la reprise du repas.</small>':''}<p class="footnote muted">Protéines · 40 points (90–110 % de la cible). Glucides et lipides · 30 points chacun (85–115 %). Les points diminuent avec la distance à ces zones.</p><h3>Total consommé</h3>${macros(report.totals)}${period!=='day'?`<h3>Moyenne par jour renseigné</h3>${macros(Object.fromEntries(['kcal','p','c','f'].map(k=>[k,field(k)])))}`:''}<details><summary>Détail par jour</summary><div class="journal-table"><table><thead><tr><th>Jour</th><th>kcal</th><th>Prot. (g)</th><th>Gluc. (g)</th><th>Lip. (g)</th><th>Score / 100</th></tr></thead><tbody>${[...report.days].sort(([a],[b])=>b.localeCompare(a)).map(([d,n])=>`<tr><th>${format(d)}</th>${['kcal','p','c','f'].map(k=>`<td>${fmt(n[k],k==='kcal'?0:1)}</td>`).join('')}<td>${history.scores.has(d)?history.scores.get(d)+(payload('scoreday',scoreKey(active,d))?.estimated?'*':''):'—'}</td></tr>`).join('')}</tbody></table></div></details>`:'<p class="notice">Aucun repas marqué comme consommé sur cette période.</p>'}`);
+ const journalDay=(d,n)=>{
+  const goal=historicalGoal(d), score=history.scores.get(d);
+  return `<tr><th>${format(d)}${goal.estimated?'*':''}</th>${metrics.map(({key})=>{
+   const places=key==='kcal'?0:1;
+   return `<td>${fmt(n[key],places)} / ${fmt(goal.targets?.[key],places)}</td>`;
+  }).join('')}<td>${score??'—'}</td></tr>`;
+ };
+ open(`<h2>Mon historique</h2><p>${e(name(active))} · repas marqués « Consommé »</p><div class="form-grid"><label>Période<select id="journal-period">${Object.entries(periods).map(([v,n])=>`<option value="${v}" ${v===period?'selected':''}>${n}</option>`).join('')}</select></label><label>Date de référence<input type="date" id="journal-date" value="${e(anchor)}"></label></div><h3>${format(from)}${from===to?'':' – '+format(to)}</h3>${periodGoalReview(period,anchor,report)}${report.count?`<p>${report.count} repas enregistré(s) sur ${report.days.size} jour(s).</p><section class="history-score"><div><span class="eyebrow">${period==='day'?'SCORE DU JOUR':'SCORE MOYEN'}</span><strong>${history.average??'—'}<small> / 100</small></strong></div><p>${history.scores.size?history.scores.size+' journée'+(history.scores.size>1?'s renseignées':' renseignée'):'Disponible après une journée renseignée et terminée.'}</p></section>${history.estimate?'<small class="muted">* Objectifs du jour indisponibles. Ce score utilise les objectifs connus lors de la reprise du repas.</small>':''}<p class="footnote muted">Protéines · 40 points (90–110 % de la cible). Glucides et lipides · 30 points chacun (85–115 %). Les points diminuent avec la distance à ces zones.</p>${['month','year'].includes(period)?'<h3>Total consommé</h3>'+macros(report.totals):''}${period!=='day'?`<h3>Moyenne par jour renseigné</h3>${macros(Object.fromEntries(['kcal','p','c','f'].map(k=>[k,field(k)])))}`:''}<details><summary>Détail par jour</summary><div class="journal-table"><table><thead><tr><th>Jour</th><th>kcal<br>réel / cible</th><th>Prot. (g)<br>réel / cible</th><th>Gluc. (g)<br>réel / cible</th><th>Lip. (g)<br>réel / cible</th><th>Score / 100</th></tr></thead><tbody>${[...report.days].sort(([a],[b])=>b.localeCompare(a)).map(([d,n])=>journalDay(d,n)).join('')}</tbody></table></div></details>`:'<p class="notice">Aucun repas marqué comme consommé sur cette période.</p>'}`);
 }
 
 
