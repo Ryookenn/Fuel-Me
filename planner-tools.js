@@ -1,4 +1,4 @@
-import {bands, macroProgress} from './daily-review.js?v=6.2';
+import {bands, macroProgress} from './daily-review.js?v=6.3';
 
 export const measures = ['portion','pièce','pot','biscuit','tranche','cuillère à soupe','cuillère à café','poignée','verre','bol','dose','sachet','barre'];
 export const metrics = [

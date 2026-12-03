@@ -1,5 +1,5 @@
-import {measures, metrics, weekTargets, targetStatus} from './planner-tools.js?v=6.2';
-import {bands, targetReached, dayScore, dayTotals, newMilestones, snapshotLine, mealVariant} from './daily-review.js?v=6.2';
+import {measures, metrics, weekTargets, targetStatus} from './planner-tools.js?v=6.3';
+import {bands, targetReached, dayScore, dayTotals, newMilestones, snapshotLine, mealVariant} from './daily-review.js?v=6.3';
 import {decimal, bothUnits, splitBatch, periodBounds, consumptionReport, normalizeSearch} from './portions-journal.js';
 import {CONFIG} from './config.js';
 import {FOODS,RECIPES} from './data.js';
@@ -9,7 +9,7 @@ const catalogImage=u=>/^\.\/images\/recipes\/[a-z\d_-]+\.webp$/.test(u);
 const safeURL=u=>{try{if(catalogImage(u))return new URL(u,document.baseURI).href;const x=new URL(u);return x.protocol==='https:'?x.href:'';}catch{return '';}};
 const app=$('#app'), modal=$('#modal');
 let db,session,members=[],rows=[],foods=[],recipes=[],stock=new Set(),route='pantry',active='',search='',foodSearch='',filters=new Set(),detail=null,polling=false,editing=false;
-let day=isoDate(),slot='lunch',timer,refreshBusy=false,lastFocus=null;
+let day=isoDate(),slot='dinner',timer,refreshBusy=false,lastFocus=null;
 let dataSignature='',lastChanged=true;
 const signedPhotos=new Map();
 let pantryView='available',plannerView='week',undoTask=null,writeState='À jour',unitModes={},grocery=null;
@@ -44,9 +44,9 @@ async function reload(){
   if(!members.some(m=>m.user_id===active))active=session.user.id;
   if(!members.some(m=>m.user_id===active))active=members[0].user_id;
   localStorage.setItem('fuel-profile',active);
-  foods=merge(FOODS,list('food').filter(x=>x.payload.usage!=='extra'));recipes=mergeRecipes().filter(r=>!r.hidden);
+  foods=merge(FOODS,list('food'));recipes=mergeRecipes().filter(r=>!r.hidden);
   await seedPastGoals();
-  await ensureProfileStock(active);stock=profileStock(foods,rows,active);
+  await ensureProfileStock(active);stock=profileStock(foods.filter(isIngredient),rows,active);
  }finally{refreshBusy=false;}
 }
 
@@ -58,8 +58,8 @@ async function loadItems(){
 }
 async function ensureProfileStock(profileId){
  const marker=stockKey(profileId,'__initialized');if(row('stock',marker))return;
- assertOnline();const previous=profileStock(foods,rows,profileId);
- const initial=foods.map(f=>({space_id:CONFIG.space,kind:'stock',key:stockKey(profileId,f.id),payload:{profile:profileId,foodId:f.id,selected:previous.has(f.id)}}));
+ assertOnline();const previous=profileStock(foods.filter(isIngredient),rows,profileId);
+ const initial=foods.filter(isIngredient).map(f=>({space_id:CONFIG.space,kind:'stock',key:stockKey(profileId,f.id),payload:{profile:profileId,foodId:f.id,selected:previous.has(f.id)}}));
  initial.push({space_id:CONFIG.space,kind:'stock',key:marker,payload:{profile:profileId,initialized:true}});
  checked(await db.from('fuel_items').upsert(initial,{onConflict:'space_id,kind,key',ignoreDuplicates:true}));
  rows=checked(await loadItems());
@@ -211,7 +211,7 @@ function pantry(){
 }
 
 function foodList(){
- const fs=foods.filter(f=>f.name.toLocaleLowerCase('fr').includes(foodSearch.toLocaleLowerCase('fr'))&&(pantryView==='available'?stock.has(f.id):!stock.has(f.id)));
+ const fs=foods.filter(f=>isIngredient(f)&&f.name.toLocaleLowerCase('fr').includes(foodSearch.toLocaleLowerCase('fr'))&&(pantryView==='available'?stock.has(f.id):!stock.has(f.id)));
  if($('#stock-count'))$('#stock-count').textContent=`${stock.size} aliments disponibles`;
  const habitual=f=>!!payload('stock',stockKey(active,f.id))?.habitual;
  fs.sort((a,b)=>Number(habitual(b))-Number(habitual(a))||a.name.localeCompare(b.name,'fr'));
@@ -237,7 +237,7 @@ function recipeDetail(rid,options={}){
  detail={rid,couple:!!options.couple,portions:options.portions||{},tab:options.tab||'portion',planKeys:options.planKeys||{},batchId:options.batchId||crypto.randomUUID()};
  const missing=r.lines.filter(l=>!stock.has(l.id)).map(l=>foods.find(f=>f.id===l.id).name);
  const plannedSlot=r.kind==='breakfast'?'breakfast':r.kind==='snack'?'snack':['lunch','dinner'].includes(slot)?slot:'lunch';
- open(`<span class="eyebrow">${e({main:'UN PLAT',breakfast:'UN PETIT DÉJEUNER',snack:'UNE COLLATION'}[r.kind]||'UNE RECETTE')} À TON GOÛT</span><h2 class="recipe-title">${e(r.name)}</h2><div class="recipe-meta"><span>${icon('clock')}Préparation ${r.prep} min</span><span>${icon('flame')}Cuisson ${r.cook} min</span>${r.rest?`<span>Repos ${r.rest>=60?round(r.rest/60,1)+' h':r.rest+' min'}</span>`:''}<span>${icon('dish')}${e(r.equipment)}</span></div>${(safeURL(r.photo)||r.photoPath)?`<details class="recipe-photo"><summary>Voir la photo</summary><img class="cover" ${safeURL(r.photo)?`src="${e(safeURL(r.photo))}"`:''} ${r.photoPath?`data-photo="${e(r.photoPath)}"`:''} alt="${e(r.name)}" referrerpolicy="no-referrer"><small class="photo-credit">${e(r.photoCredit)}</small></details>`:''}${missing.length?`<p class="notice">À prévoir chez ${e(name(active))} : ${e(missing.join(', '))}.</p>`:''}<div class="segmented recipe-tabs"><button data-action="recipe-tab" data-id="portion" aria-pressed="${detail.tab==='portion'}">Ma portion</button><button data-action="recipe-tab" data-id="prepare" aria-pressed="${detail.tab==='prepare'}">Préparer</button></div><div id="portion-pane" ${detail.tab!=='portion'?'hidden':''}><div class="portion-mode-note">${icon('scale')}Grammes et équivalents en mesures ménagères</div>${other?`<div class="toggle-card"><div>${icon('dish')}<span><strong>À table, tous les deux</strong><small>Deux portions réglables, une préparation.</small></span></div><label class="switch"><input type="checkbox" id="couple" ${detail.couple?'checked':''}><span aria-hidden="true"></span><span class="sr">Préparer une deuxième portion</span></label></div>`:''}<div id="portion-result" aria-live="polite"></div></div><section class="recipe-preparation" id="prepare-pane" ${detail.tab!=='prepare'?'hidden':''}><span class="eyebrow">MAINTENANT, EN CUISINE</span><h3>La préparation, pas à pas.</h3>${recipeSteps(r)}${r.safetyNote?`<p class="footnote muted">${e(r.safetyNote)}</p>`:''}<p class="footnote muted">Les étapes utilisent les ingrédients affichés ci-dessus. Les temps sont indicatifs ; ajuste la cuisson selon la taille des morceaux, les portions et ton appareil.</p></section><details class="plan-section" id="schedule"><summary>Choisir la date et le repas</summary><span class="eyebrow">UNE ENVIE BIEN ORGANISÉE</span><h3>On le prévoit pour quand ?</h3><form id="plan-form"><div class="form-grid"><label>Jour<input type="date" name="date" value="${day}" required></label><label>Repas<select name="slot">${Object.entries(labels).map(([k,n])=>`<option value="${k}" ${k===plannedSlot?'selected':''}>${n}</option>`).join('')}</select></label></div>${weekPicker(day)}${warningSlot()}<button class="accent">${icon('calendar')}Ajouter au planning</button></form></details><div class="recipe-sticky"><button class="primary" data-action="show-schedule">${icon('calendar')}Planifier ce plat</button></div><details class="recipe-tools"><summary>Personnaliser cette recette</summary><div class="stack"><button class="secondary" data-action="edit-recipe" data-id="${rid}">Modifier ingrédients et étapes</button><label class="upload-button">${icon('plus')}Choisir une photo<input id="photo-file" type="file" accept="image/*"></label>${row('recipe',rid)?`<button class="text-button danger" data-action="delete-recipe" data-id="${rid}">${RECIPES.some(x=>x.id===rid)?'Restaurer la recette initiale':'Supprimer cette recette'}</button>`:''}</div></details>`);
+ open(`<span class="eyebrow">${e({main:'UN PLAT',breakfast:'UN PETIT DÉJEUNER',snack:'UNE COLLATION'}[r.kind]||'UNE RECETTE')} À TON GOÛT</span><h2 class="recipe-title">${e(r.name)}</h2><details class="plan-section" id="schedule"><summary>Modifier la date ou le repas</summary><span class="eyebrow">UNE ENVIE BIEN ORGANISÉE</span><h3>On le prévoit pour quand ?</h3><form id="plan-form"><div class="form-grid"><label>Jour<input type="date" name="date" value="${day}" required></label><label>Repas<select name="slot">${Object.entries(labels).map(([k,n])=>`<option value="${k}" ${k===plannedSlot?'selected':''}>${n}</option>`).join('')}</select></label></div>${weekPicker(day)}<button class="accent">${icon('calendar')}Ajouter au planning</button></form></details><div class="quick-warning" role="status"></div><button form="plan-form" class="primary quick-plan" type="submit"></button><div class="recipe-meta"><span>${icon('clock')}Préparation ${r.prep} min</span><span>${icon('flame')}Cuisson ${r.cook} min</span>${r.rest?`<span>Repos ${r.rest>=60?round(r.rest/60,1)+' h':r.rest+' min'}</span>`:''}<span>${icon('dish')}${e(r.equipment)}</span></div>${(safeURL(r.photo)||r.photoPath)?`<details class="recipe-photo"><summary>Voir la photo</summary><img class="cover" ${safeURL(r.photo)?`src="${e(safeURL(r.photo))}"`:''} ${r.photoPath?`data-photo="${e(r.photoPath)}"`:''} alt="${e(r.name)}" referrerpolicy="no-referrer"><small class="photo-credit">${e(r.photoCredit)}</small></details>`:''}${missing.length?`<p class="notice">À prévoir chez ${e(name(active))} : ${e(missing.join(', '))}.</p>`:''}<div class="segmented recipe-tabs"><button data-action="recipe-tab" data-id="portion" aria-pressed="${detail.tab==='portion'}">Ma portion</button><button data-action="recipe-tab" data-id="prepare" aria-pressed="${detail.tab==='prepare'}">Préparer</button></div><div id="portion-pane" ${detail.tab!=='portion'?'hidden':''}><div class="portion-mode-note">${icon('scale')}Grammes et équivalents en mesures ménagères</div>${other?`<div class="toggle-card"><div>${icon('dish')}<span><strong>À table, tous les deux</strong><small>Deux portions réglables, une préparation.</small></span></div><label class="switch"><input type="checkbox" id="couple" ${detail.couple?'checked':''}><span aria-hidden="true"></span><span class="sr">Préparer une deuxième portion</span></label></div>`:''}<div id="portion-result" aria-live="polite"></div></div><section class="recipe-preparation" id="prepare-pane" ${detail.tab!=='prepare'?'hidden':''}><span class="eyebrow">MAINTENANT, EN CUISINE</span><h3>La préparation, pas à pas.</h3>${recipeSteps(r)}${r.safetyNote?`<p class="footnote muted">${e(r.safetyNote)}</p>`:''}<p class="footnote muted">Les étapes utilisent les ingrédients affichés ci-dessus. Les temps sont indicatifs ; ajuste la cuisson selon la taille des morceaux, les portions et ton appareil.</p></section><details class="recipe-tools"><summary>Personnaliser cette recette</summary><div class="stack"><button class="secondary" data-action="edit-recipe" data-id="${rid}">Modifier ingrédients et étapes</button><label class="upload-button">${icon('plus')}Choisir une photo<input id="photo-file" type="file" accept="image/*"></label>${row('recipe',rid)?`<button class="text-button danger" data-action="delete-recipe" data-id="${rid}">${RECIPES.some(x=>x.id===rid)?'Restaurer la recette initiale':'Supprimer cette recette'}</button>`:''}</div></details>`);
  updatePortions();hydratePhotos(modal);
 }
 function recipeSteps(r){
@@ -345,13 +345,17 @@ async function commitMeals(changes, celebrate=false, products=[]) {
 }
 
 let celebrationTimer;
-function announceMilestone(keys) {
+function announceMilestone(keys,anchor,date=day) {
  if(!keys?.length)return;
  const node=$('#milestone'), labels=bands.filter(b=>keys.includes(b.key)).map(b=>b.label.toLocaleLowerCase('fr'));
  const message=keys.includes('all')?'Tes trois cibles sont atteintes !':labels.length===1
   ? 'Cible atteinte en '+labels[0]+' !':'Cibles atteintes en '+labels.join(' et ')+' !';
  clearTimeout(celebrationTimer);
- node.innerHTML=icon('check')+'<span>'+message+'</span>';
+ const goals=dayGoals(active,date),actual=dayTotals(list('meal'),active,date).consumed;
+ const numbers=bands.filter(b=>keys.includes(b.key)||keys.includes('all')).map(b=>b.label+' '+round(actual[b.key],1)+' / '+goals[b.key]+' g').join(' · ');
+ node.innerHTML='<img src="./images/bravo.webp" alt=""><span><strong>Bravo ! '+e(message)+'</strong><small>'+e(numbers)+'</small></span>';
+ node.style.removeProperty('bottom');
+ if(anchor){const top=anchor.getBoundingClientRect().top;if(top>130&&top<innerHeight)node.style.bottom=(innerHeight-top+6)+'px';}
  node.classList.remove('visible');void node.offsetWidth;node.classList.add('visible');
  celebrationTimer=setTimeout(()=>{node.classList.remove('visible');node.replaceChildren();},3200);
 }
@@ -370,7 +374,8 @@ function reviewDay(entries) {
  const values=n=>['kcal','p','c','f'].map((k,i)=>(n[k]==null?'?':round(n[k]))+' '+['kcal','g prot.','g gluc.','g lip.'][i]).join(' · ');
  return `<div class="section-title"><div><span class="eyebrow">TA JOURNÉE EN UN REGARD</span><h3 tabindex="-1" id="day-summary-title">${e(new Date(day+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</h3></div><span class="badge">${future?'Total prévu':'Consommé'}</span></div>
  <p class="planner-score"><span>${future?'Score prévu':day===isoDate()?'Score en cours':'Score du jour'}</span><strong>${score??'—'} <small>/ 100</small></strong></p>
- ${macros(shown)}
+ ${t&&Number.isFinite(shown.p)?`<p class="remaining">${shown.p<t.p?(future?'Il manquerait ':'Encore ')+Math.ceil(t.p-shown.p)+' g de protéines pour atteindre ta cible.':'Ta cible de protéines est atteinte'+(future?' dans le planning.':'.')}</p>`:''}
+ <details class="day-nutrients"><summary>Calories et macros</summary>${macros(shown)}
  ${!future&&pending?`<p class="projection"><strong>Avec les repas prévus</strong> ${values(projected)}</p>`:future&&eaten?`<p class="projection"><strong>Déjà consommé</strong> ${values(consumed)}</p>`:''}
  ${t?`<div class="daily-progress">${[{key:'kcal',label:'Énergie'},...bands].map(b=>{
   const k=b.key,unit=k==='kcal'?'kcal':'g',value=shown[k],known=Number.isFinite(value);
@@ -381,15 +386,24 @@ function reviewDay(entries) {
   <div class="macro-track" aria-hidden="true"><i style="width:${Math.min(100,ratio/factor*100)}%"></i>${b.high?`<b style="left:${b.low/factor*100}%;width:${(b.high-b.low)/factor*100}%"></b>`:''}</div>
   <small>${!known?'À compléter':reached?(future?'✓ Cible prévue atteinte':'✓ Cible atteinte'):k==='kcal'?(value<=t[k]?'Disponible · '+round(t[k]-value):'Au-dessus · '+Math.ceil(value-t[k]))+' '+unit:'Zone · '+round(t[k]*b.low)+'–'+round(t[k]*b.high)+' g'}</small></div>`;
  }).join('')}</div>`:'<p class="muted">Complète ton profil pour voir tes repères journaliers.</p>'}
- ${warning?`<p class="calorie-notice">${e(warning)}</p>`:''}`;
+ </details>${warning?`<p class="calorie-notice">${e(warning)}</p>`:''}`;
 }
 
 function warningSlot() { return '<div class="meal-warning" role="status" aria-live="polite"></div>'; }
 
+function updateQuickPlan(form){
+ const dates=Array.from(form.querySelectorAll('[name=days]:checked'),x=>x.value),slot=form.elements.slot.value;
+ const when={breakfast:'au petit déjeuner',lunch:'au déjeuner',snack:'en collation',dinner:'au dîner'};
+ const quick=modal.querySelector('.quick-plan');
+ quick.textContent=dates.length===1?'Prévoir '+shortDay(dates[0])+' '+when[slot]:'Prévoir sur '+dates.length+' jours';
+ quick.disabled=!dates.length||!!form._saving;
+}
 function updateWarnings() {
- const outlet=modal.querySelector('.meal-warning');
+ const quickForm=$('#plan-form');
+ if(quickForm)updateQuickPlan(quickForm);
+ const outlet=modal.querySelector('.meal-warning,.quick-warning');
  if(!outlet)return;
- const form=outlet.closest('form'), fd=new FormData(form), date=String(fd.get('date')||'');
+ const form=outlet.closest('form')||quickForm, fd=new FormData(form), date=String(fd.get('date')||'');
  let dates=fd.getAll('days'), portions=[], skip=new Set();
  if(form.id==='plan-form') portions=(detail?.results||[]).map(r=>({profile:r.id,n:r.n}));
  if(form.id==='manual-form'){
@@ -489,18 +503,24 @@ function planner(){
  const entries=list('meal').filter(x=>x.payload.profile===active), dates=weekDates(day);
  const selected=entries.filter(x=>x.payload.date===day).sort((a,b)=>Object.keys(labels).indexOf(a.payload.slot)-Object.keys(labels).indexOf(b.payload.slot));
  const meals=selected.filter(x=>x.payload.entryType!=='extra'), extras=selected.filter(x=>x.payload.entryType==='extra');
- app.innerHTML=`<section class="page-heading compact-heading"><h1>Ton planning.</h1></section>
- <div class="planner-controls">${profileSelect()}<label>Jour sélectionné<input id="plan-day" type="date" value="${day}"></label><label>Repas à préparer<select id="meal-slot">${Object.entries(labels).map(([k,n])=>`<option value="${k}" ${k===slot?'selected':''}>${n}</option>`).join('')}</select></label></div>
+ app.innerHTML=`<section class="page-heading compact-heading"><h1>Ton planning.</h1></section><div class="planner-launch"><button class="primary" data-action="catalog">${icon('plus')}Choisir un plat</button><button class="secondary" data-action="extra">${icon('plus')}Ajouter un à-côté</button><button class="secondary" data-action="journal">${icon('calendar')}Mon historique</button><button class="secondary" data-action="shopping">${icon('pantry')}Préparer mes courses</button></div>
+ <div class="planner-controls">${profileSelect()}<label>Jour sélectionné<input id="plan-day" type="date" value="${day}"></label></div>
  <div class="week-heading"><div class="segmented"><button data-action="planner-view" data-id="today" aria-pressed="${plannerView==='today'}">Aujourd’hui</button><button data-action="planner-view" data-id="week" aria-pressed="${plannerView==='week'}">Semaine</button></div>
- <button class="secondary" data-action="shopping">${icon('pantry')}Préparer mes courses</button></div>
+  </div>
  ${plannerView==='week'?`<div class="week-navigation"><button class="icon-button" data-action="week" data-direction="-1" aria-label="Semaine précédente">${icon('chevron','rotate')}</button><span>${shortDay(dates[0])} – ${shortDay(dates[6])}</span><button class="icon-button" data-action="week" data-direction="1" aria-label="Semaine suivante">${icon('chevron')}</button></div>${dayStrip(dates,entries)}`:''}
- <section class="panel daily-summary">${reviewDay(entries)}<div class="summary-actions"><button class="secondary" data-action="journal">${icon('calendar')}Mon historique</button></div></section>
- <section class="panel agenda"><div class="agenda-heading"><h2>Repas du jour</h2><button class="primary" data-action="catalog">${icon('plus')}Choisir un plat</button></div>
+ <section class="panel daily-summary">${reviewDay(entries)}</section>
+ <section class="panel agenda"><div class="agenda-heading"><h2>Repas du jour</h2> </div>
  ${meals.map(plannerEntry).join('')||'<p class="muted">Aucun repas prévu.</p>'}
- <div class="agenda-heading"><h2>À-côtés</h2><button class="secondary" data-action="extra">${icon('plus')}Ajouter un à-côté</button></div>
+ <div class="agenda-heading"><h2>À-côtés</h2> </div>
  ${extras.map(plannerEntry).join('')||'<p class="muted">Un grignotage, un dessert ou un supplément au repas.</p>'}</section>`;
 }
 
+function recentMeals(){
+ const seen=new Set(),recent=list('meal').filter(x=>x.payload.profile===active&&x.payload.status==='consumed'&&x.payload.entryType!=='extra'&&x.payload.date<=isoDate()).sort((a,b)=>b.payload.date.localeCompare(a.payload.date)).filter(({payload:m})=>{
+  const key=m.recipe||m.name;if(seen.has(key))return false;seen.add(key);return true;
+ }).slice(0,5);
+ return recent.length?`<section><h3>Récemment mangés</h3><div class="stack">${recent.map(({key,payload:m})=>`<button data-action="recent-repeat" data-id="${e(key)}">${e(m.name)} · ${shortDay(m.date)}</button>`).join('')}</div></section>`:'';
+}
 function catalogResults(q){$('#catalog-results').innerHTML=recipes.filter(r=>r.name.toLocaleLowerCase('fr').includes(q.toLocaleLowerCase('fr'))).map(r=>`<button data-action="detail" data-id="${r.id}">${e(r.name)} · ${r.prep+r.cook} min ${feasible(r,stock)?'✓':'· ingrédients à prévoir'}</button>`).join('')||'<p>Aucun plat trouvé.</p>';}
 function unitsField(unit) {
  const custom=!measures.includes(unit);
@@ -511,7 +531,11 @@ function chosenUnit(fd) {
  return String((fd.get('measurePreset')==='_other'?fd.get('unit'):fd.get('measurePreset'))||'').trim();
 }
 
-function extraProducts(){return list('food').filter(x=>x.payload.usage==='extra').map(x=>({...x.payload,id:x.key}));}
+const standalone=new Set('tuna egg halloumi mozz oat bread tomato cherry peach avocado cucumber beet cashew skyr pepper banana apple pear strawberry blueberry raspberry mango pineapple kiwi fromageblanc almond walnut darkchoc wholebread milk carrot corn feta water'.split(' '));
+function isIngredient(f){return f.isIngredient??(f.usage!=='extra');}
+function isExtra(f){return f.isExtra??(f.usage==='extra'||standalone.has(f.id)||/^(yaourt|biscuit|burrata|emmental|compote)\b/i.test(f.name));}
+function extraProducts(){return foods.filter(isExtra);}
+function draftFoods(){return foods.filter($('#manual-form')?isExtra:isIngredient);}
 function allFood(id){return foods.find(f=>f.id===id)||payload('food',id);}
 function extraCaption(m){
  const linked=m.withMeal && payload('meal',m.withMeal);
@@ -524,10 +548,10 @@ function extraScreen(mealId) {
  const opts=items=>items.map(f=>`<option value="${e(f.id)}">${e(f.name)}</option>`).join('');
  const selectedSlot=meal?.slot||'snack';
  open(`<h2>Ajouter un à-côté</h2><form id="extra-form" data-meal="${e(mealId||'')}">
- <label>Produit<select name="product">${products.length?`<optgroup label="Vos produits">${opts(products)}</optgroup>`:''}<option value="_new">Nouveau produit…</option><optgroup label="Aliments du catalogue">${opts(foods)}</optgroup></select></label>
- <fieldset id="new-product"><legend>Étiquette du produit</legend><label>Nom du produit<input name="productName" maxlength="100" placeholder="Yaourt vanille, biscuit avoine…" required></label>
+ <label>Produit<select name="product">${products.length?`<optgroup label="Vos produits">${opts(products)}</optgroup>`:''}<option value="_new">Nouveau produit…</option></select></label>
+ <button type="button" class="text-button" data-action="edit-extra-roles">Modifier la fiche du produit</button><fieldset id="new-product"><legend>Étiquette du produit</legend><label>Nom du produit<input name="productName" maxlength="100" placeholder="Yaourt vanille, biscuit avoine…" required></label>
  ${targetForm({p:'',c:'',f:'',kcal:''})}${unitsField('pièce')}<label>Grammes par mesure<input name="grams" data-decimal inputmode="decimal" data-min=".1" data-max="2000" placeholder="Ex. 125 pour un pot" required></label>
- <small>Ce produit sera disponible dans vos à-côtés.</small></fieldset>
+ <label class="check"><input type="checkbox" name="alsoIngredient">Utiliser aussi comme ingrédient de recette</label></fieldset>
  <div class="form-grid"><label>Quantité<input name="amount" data-decimal inputmode="decimal" data-min=".001" value="1" required></label>
  <label>Unité<select name="amountUnit"><option value="measure">Mesure</option><option value="grams">Grammes</option></select></label></div>
  <div id="extra-preview" aria-live="polite"></div><div class="form-grid"><label>Jour<input name="date" type="date" value="${date}" required></label>
@@ -541,7 +565,7 @@ function extraScreen(mealId) {
 }
 function extraValues(form) {
  const fd=new FormData(form),fresh=fd.get('product')==='_new';
- const product=fresh?{id:stableKey(form,'product'),name:String(fd.get('productName')||'').trim(),usage:'extra',category:'À-côtés',
+ const product=fresh?{id:stableKey(form,'product'),name:String(fd.get('productName')||'').trim(),usage:'extra',source:'Étiquette personnelle',isExtra:true,isIngredient:fd.has('alsoIngredient'),category:'À-côtés',
   ...Object.fromEntries(['p','c','f','kcal','grams'].map(k=>[k,decimal(fd.get(k))])),unit:chosenUnit(fd),step:.5}:allFood(fd.get('product'));
  if(!product?.name||!product.unit||!(product.grams>0)||['p','c','f','kcal'].some(k=>!Number.isFinite(product[k])||product[k]<0)||product.p+product.c+product.f>101)return null;
  const g=decimal(fd.get('amount'))*(fd.get('amountUnit')==='measure'?product.grams:1);
@@ -551,6 +575,7 @@ function extraValues(form) {
 }
 function refreshExtra(){
  const form=$('#extra-form'),fd=new FormData(form),fresh=form.elements.product.value==='_new';
+ form.querySelector('[data-action=edit-extra-roles]').hidden=fresh;
  const fields=$('#new-product');fields.hidden=!fresh;fields.disabled=!fresh;
  const unit=fresh?chosenUnit(new FormData(form)):allFood(fd.get('product'))?.unit;
  form.elements.amountUnit.options[0].textContent=unit||'Mesure';
@@ -568,6 +593,7 @@ async function recordExtra(form,fd){
  }}));
  const products=v.fresh?[{kind:'food',key:v.product.id,expectedRev:null,payload:v.product}]:[];
  const hits=await commitMeals(changes,consumed,products);
+ if(products.length)foods=merge(FOODS,list('food'));
  day=dates[0];close();planner();announceMilestone(hits);
 }
 
@@ -579,7 +605,7 @@ function manualMeal(mealId){
 
 function foodEditor(id){
  const f=foods.find(f=>f.id===id)||{id:'',name:'',kcal:null,p:0,c:0,f:0,grams:100,step:.5,unit:'portion',category:'Autres',source:'Étiquette personnelle'};
- open(`<span class="eyebrow">TON CATALOGUE, À TA MAIN</span><h2>${id?'Ajuster':'Ajouter'} un aliment.</h2>${!id?`<label>Ou modifier un aliment existant<select id="food-edit-select"><option value="">Un nouvel aliment…</option>${foods.map(x=>`<option value="${x.id}">${e(x.name)}</option>`).join('')}</select></label>`:''}<form id="food-form" data-id="${e(f.id)}"><label>Nom et état<input name="name" value="${e(f.name)}" placeholder="Riz sec, lentilles cuites…" maxlength="100" required></label><label>Catégorie<select name="category">${[...new Set(foods.map(x=>x.category).concat('Autres'))].map(c=>`<option ${c===f.category?'selected':''}>${e(c)}</option>`).join('')}</select></label><div class="form-section"><h3>Les macros pour 100 g.</h3><p class="muted">Recopie les protéines, glucides et lipides de ton étiquette.</p>${targetForm(f,'','food')}<p class="source-note">${e(f.source||'Valeurs saisies manuellement')}${f.sourceNote?'<br>'+e(f.sourceNote):''}${safeURL(f.sourceURL)?`<br><a href="${e(safeURL(f.sourceURL))}" target="_blank" rel="noopener noreferrer">Consulter la source</a>`:''}</p><small class="muted">Calories et macros sont recopiées séparément pour 100 g, dans le même état (sec, cru, cuit ou égoutté). Aucune conversion 4/4/9 n’est utilisée.</small></div>${unitsField(f.unit)}<div class="form-grid"><label>Grammes par mesure<input name="grams" type="text" data-decimal inputmode="decimal" data-min=".1" data-max="2000" step=".1" value="${f.grams}" required></label><label>Pas de mesure<select name="step">${[.25,.5,1].map(v=>`<option value="${v}" ${Number(f.step)===v?'selected':''}>${v===.25?'Quart':v===.5?'Demi':'Entier'}</option>`).join('')}</select></label></div><small class="muted">Utilise « pièce » pour un aliment indivisible comme l’œuf ou le wrap.</small><label>Source / marque<input name="source" value="${e(f.source)}" maxlength="200" required></label><button class="primary">Enregistrer cet aliment ${icon('check')}</button></form>`);
+ open(`<span class="eyebrow">TON CATALOGUE, À TA MAIN</span><h2>${id?'Ajuster':'Ajouter'} un aliment.</h2>${!id?`<label>Ou modifier un aliment existant<select id="food-edit-select"><option value="">Un nouvel aliment…</option>${foods.map(x=>`<option value="${x.id}">${e(x.name)}</option>`).join('')}</select></label>`:''}<form id="food-form" data-id="${e(f.id)}"><div class="form-grid"><label class="check"><input name="asIngredient" type="checkbox" ${(!id||isIngredient(f))?'checked':''}>Ingrédient de recette</label><label class="check"><input name="asExtra" type="checkbox" ${isExtra(f)?'checked':''}>Disponible en à-côté</label></div><label>Nom et état<input name="name" value="${e(f.name)}" placeholder="Riz sec, lentilles cuites…" maxlength="100" required></label><label>Catégorie<select name="category">${[...new Set(foods.map(x=>x.category).concat('Autres'))].map(c=>`<option ${c===f.category?'selected':''}>${e(c)}</option>`).join('')}</select></label><div class="form-section"><h3>Les macros pour 100 g.</h3><p class="muted">Recopie les protéines, glucides et lipides de ton étiquette.</p>${targetForm(f,'','food')}<p class="source-note">${e(f.source||'Valeurs saisies manuellement')}${f.sourceNote?'<br>'+e(f.sourceNote):''}${safeURL(f.sourceURL)?`<br><a href="${e(safeURL(f.sourceURL))}" target="_blank" rel="noopener noreferrer">Consulter la source</a>`:''}</p><small class="muted">Calories et macros sont recopiées séparément pour 100 g, dans le même état (sec, cru, cuit ou égoutté). Aucune conversion 4/4/9 n’est utilisée.</small></div>${unitsField(f.unit)}<div class="form-grid"><label>Grammes par mesure<input name="grams" type="text" data-decimal inputmode="decimal" data-min=".1" data-max="2000" step=".1" value="${f.grams}" required></label><label>Pas de mesure<select name="step">${[.25,.5,1].map(v=>`<option value="${v}" ${Number(f.step)===v?'selected':''}>${v===.25?'Quart':v===.5?'Demi':'Entier'}</option>`).join('')}</select></label></div><small class="muted">Utilise « pièce » pour un aliment indivisible comme l’œuf ou le wrap.</small><label>Source / marque<input name="source" value="${e(f.source||'Étiquette personnelle')}" maxlength="200" required></label><button class="primary">Enregistrer cet aliment ${icon('check')}</button></form>`);
 }
 
 let draftLines=[];
@@ -593,7 +619,7 @@ function renderDraft(){
  const scale=profile(active)?.scale??true;
  $('#draft-lines').innerHTML=draftLines.map((l,i)=>{
   const food=foods.find(f=>f.id===l.id),q=formatQuantity(l.g,food,scale);
-  return `<div class="ingredient-line section"><label><span class="sr">Aliment</span><select class="draft-food" data-index="${i}">${foods.map(f=>`<option value="${f.id}" ${l.id===f.id?'selected':''}>${e(f.name)}</option>`).join('')}</select></label><label class="draft-quantity">${e(q.unit)}<input class="draft-g" data-index="${i}" type="text" data-decimal inputmode="decimal" data-min=".01" step="any" value="${q.value}" required></label><button type="button" data-action="remove-line" data-index="${i}" aria-label="Retirer cet ingrédient">${icon('close')}</button><output>${e(bothUnits(l.g,food))}</output></div>`;
+  return `<div class="ingredient-line section"><label><span class="sr">Aliment</span><select class="draft-food" data-index="${i}">${foods.filter(f=>f.id===l.id||($('#manual-form')?isExtra(f):isIngredient(f))).map(f=>`<option value="${f.id}" ${l.id===f.id?'selected':''}>${e(f.name)}</option>`).join('')}</select></label><label class="draft-quantity">${e(q.unit)}<input class="draft-g" data-index="${i}" type="text" data-decimal inputmode="decimal" data-min=".01" step="any" value="${q.value}" required></label><button type="button" data-action="remove-line" data-index="${i}" aria-label="Retirer cet ingrédient">${icon('close')}</button><output>${e(bothUnits(l.g,food))}</output></div>`;
  }).join('');refreshDraftNutrition();renderIngredientOptions($('#ingredient-search')?.value||'');
 }
 
@@ -659,7 +685,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='stock'){const owner=active,key=stockKey(owner,id),old=payload('stock',key)||{profile:owner,foodId:id,selected:false};await write(()=>save('stock',key,{...old,selected:!stock.has(id),quantityG:null,habitual:true}));const removedRev=row('stock',key)?.rev;if(old.selected)offerUndo('Aliment retiré.',async()=>{if(row('stock',key)?.rev!==removedRev)throw Error('Ce stock a changé depuis le retrait. Actualise.');await save('stock',key,old);await reload();render();});await reload();pantry();}
   else if(a==='clear-stock'){
    if(!confirm('Vider uniquement le stock de '+name(active)+' ?'))return;
-   const changes=foods.map(f=>{const old=row('stock',stockKey(active,f.id));return {space_id:CONFIG.space,kind:'stock',key:stockKey(active,f.id),payload:{profile:active,foodId:f.id,selected:false},rev:(old?.rev||0)+1};});
+   const changes=foods.filter(isIngredient).map(f=>{const old=row('stock',stockKey(active,f.id));return {space_id:CONFIG.space,kind:'stock',key:stockKey(active,f.id),payload:{profile:active,foodId:f.id,selected:false},rev:(old?.rev||0)+1};});
    // Action globale explicite : le dernier effacement l’emporte sur la sélection.
    assertOnline();await write(async()=>checked(await db.from('fuel_items').upsert(changes)));await reload();pantry();
   }
@@ -672,11 +698,18 @@ document.addEventListener('click',async ev=>{
    const oldPhoto=payload('recipe',id)?.photoPath;await remove('recipe',id);if(oldPhoto)checked(await db.storage.from('fuel-me-photos').remove([oldPhoto]));close();await reload();render();
   }
   else if(a==='remove-line'){draftLines.splice(Number(b.dataset.index),1);renderDraft();}
-  else if(a==='catalog'){open('<h2>Choisir un plat pour plus tard</h2><p>Tout le catalogue est accessible pour planifier, même si des ingrédients manquent.</p><label>Rechercher<input id="catalog-search" type="search" placeholder="Nom du plat…"></label><div id="catalog-results" class="stack section"></div>');catalogResults('');}
+  else if(a==='recent-repeat'){transferScreen(id,'duplicate',day);}
+  else if(a==='catalog'){open('<h2>Choisir un plat</h2>'+recentMeals()+'<p>Tout le catalogue est accessible pour planifier, même si des ingrédients manquent.</p><label>Rechercher<input id="catalog-search" type="search" placeholder="Nom du plat…"></label><div id="catalog-results" class="stack section"></div>');catalogResults('');}
+  else if(a==='edit-extra-roles')foodEditor($('#extra-form').elements.product.value);
   else if(a==='extra')extraScreen(id);
   else if(a==='manual-meal')manualMeal(id);
   else if(a==='meal-toggle'){const m=row('meal',id),p=m.payload,consuming=p.status!=='consumed';
-   const hits=await commitMeals([{kind:'meal',key:id,expectedRev:m.rev,payload:{...p,status:consuming?'consumed':'planned'}}],consuming);planner();announceMilestone(hits);}
+   const hits=await commitMeals([{kind:'meal',key:id,expectedRev:m.rev,payload:{...p,status:consuming?'consumed':'planned'}}],consuming);
+   const expanded=app.querySelector('.day-nutrients')?.open,position=b.getBoundingClientRect().top;
+   planner();app.querySelector('.day-nutrients').open=expanded;
+   const next=app.querySelector('[data-action="meal-toggle"][data-id="'+CSS.escape(id)+'"]');
+   if(next){window.scrollBy({top:next.getBoundingClientRect().top-position,behavior:'instant'});next.focus({preventScroll:true});if(consuming)next.closest('.agenda-entry').classList.add('just-consumed');}
+   announceMilestone(hits,next,p.date);}
   else if(a==='meal-delete'){const old=payload('meal',id);await write(()=>remove('meal',id));planner();offerUndo(old.status==='consumed'?'Repas retiré du planning et de ton historique.':'Repas retiré.',async()=>{if(row('meal',id))throw Error('Ce repas a déjà été rétabli.');await save('meal',id,old);planner();});}
   else if(a==='meal-show'){
    const p=payload('meal',id);if(p.status==='planned'&&p.lines?.length){ingredientScreen(id);return;}open(`<h2>${e(p.name)}</h2><p>${e(name(p.profile))} · ${e(p.date)} · ${labels[p.slot]}</p>${macros(p.n)}<ul class="ingredients">${(p.lines||[]).map(l=>`<li><span>${e(l.name)}</span><span>${e(bothUnits(l.g,l.measure||foods.find(f=>f.id===l.id)||{grams:100,unit:'portion',step:.5}))}</span></li>`).join('')}</ul><small>Macros et quantités enregistrées lors de la planification. ${p.nutritionVersion>=4?'Énergie additionnée depuis les kcal/100 g des ingrédients.':'Ancien repas : valeurs historiques conservées. Replanifie-le pour utiliser les kcal/100 g.'}</small>${p.steps?.length?'<h3>Préparation</h3>'+recipeSteps({steps:p.steps}):''}`);
@@ -705,12 +738,12 @@ document.addEventListener('change',async ev=>{
  try{
   if(t.name==='date' && t.form?.querySelector('[data-week-days]') && t.value)updateWeekDays(t.form,t.value);
   if(t.id==='journal-period' || t.id==='journal-date'){if($('#journal-date').value)showJournal($('#journal-period').value,$('#journal-date').value);}
-  if(t.id==='active-profile'||t.id==='global-profile'){active=t.value;localStorage.setItem('fuel-profile',active);await ensureProfileStock(active);stock=profileStock(foods,rows,active);visibleLimit=24;render();}
+  if(t.id==='active-profile'||t.id==='global-profile'){active=t.value;localStorage.setItem('fuel-profile',active);await ensureProfileStock(active);stock=profileStock(foods.filter(isIngredient),rows,active);visibleLimit=24;render();}
   if(t.id==='plan-day'){day=t.value||isoDate();planner();}
   if(t.name==='measurePreset'){const wrap=t.form.querySelector('[data-custom-unit]'),input=wrap.querySelector('input');wrap.hidden=t.value!=='_other';input.disabled=wrap.hidden;input.required=!wrap.hidden;if(!wrap.hidden)input.focus();}
   if(t.form?.id==='extra-form')refreshExtra();
   if(t.form?.id==='meal-ingredients')refreshVariant();
-  else if(t.form?.querySelector('.meal-warning'))updateWarnings();
+  else if(t.form?.id==='plan-form'||t.form?.querySelector('.meal-warning'))updateWarnings();
   if(t.name==='consumed' && $('#manual-days'))$('#manual-days').hidden=t.checked;
   if(t.id==='meal-slot'){slot=t.value;planner();}
   if(t.id==='food-edit-select'&&t.value)foodEditor(t.value);
@@ -726,7 +759,10 @@ document.addEventListener('change',async ev=>{
 });
 document.addEventListener('submit',async ev=>{
  ev.preventDefault();const form=ev.target,fd=new FormData(form),button=form.querySelector('button[type="submit"],button.primary,button.accent');
+ if(form._saving)return;
  try{
+  form._saving=true;
+  if(form.id==='plan-form')modal.querySelector('.quick-plan').disabled=true;
   if(button){button.disabled=true;button.setAttribute('aria-busy','true');}
   for(const input of form.querySelectorAll('[data-decimal]:not(:disabled)')){
    if(!validateDecimal(input)){input.reportValidity();return;}
@@ -772,7 +808,8 @@ document.addEventListener('submit',async ev=>{
    const hits=await commitMeals(changes,consumed);day=dates[0];close();planner();announceMilestone(hits);
   }
   else if(form.id==='food-form'){
-   const f={id:form.dataset.id||'f_'+crypto.randomUUID(),name:String(fd.get('name')).trim(),category:fd.get('category'),unit:chosenUnit(fd),source:String(fd.get('source')).trim(),energySource:String(fd.get('source')).trim()};
+   if(!fd.has('asIngredient')&&!fd.has('asExtra'))throw Error('Choisis au moins un usage pour cet aliment.');
+   const f={...payload('food',form.dataset.id),isIngredient:fd.has('asIngredient'),isExtra:fd.has('asExtra'),id:form.dataset.id||'f_'+crypto.randomUUID(),name:String(fd.get('name')).trim(),category:fd.get('category'),unit:chosenUnit(fd),source:String(fd.get('source')).trim(),energySource:String(fd.get('source')).trim()};
    for(const k of ['p','c','f','kcal','grams','step'])f[k]=num(fd,k);
    if(fd.get('kcal')===''||!Number.isFinite(f.kcal)||f.kcal<0||f.kcal>1000)throw Error('Renseigne les kcal pour 100 g.');
    if(!f.name||!f.unit||f.grams<=0||f.step<=0||[f.p,f.c,f.f].some(v=>v<0||v>100||!Number.isFinite(v))||f.p+f.c+f.f>101)throw Error('Valeurs alimentaires invalides.');
@@ -794,7 +831,7 @@ document.addEventListener('submit',async ev=>{
    }
    await save('recipe',id,r);close();await reload();render();toast('Recette enregistrée dans « Nos recettes partagées » pour tous les profils.');
   }
- }catch(err){fail(err);}finally{if(button?.isConnected){button.disabled=false;button.removeAttribute('aria-busy');}}
+ }catch(err){fail(err);}finally{form._saving=false;if(form.id==='plan-form'&&form.isConnected)updateQuickPlan(form);if(button?.isConnected){button.disabled=false;button.removeAttribute('aria-busy');}}
 });
 async function commitItems(changes){
  assertOnline();const changed=await write(async()=>checked(await db.rpc('fuel_commit_items',{p_space:CONFIG.space,p_changes:changes})));
@@ -823,13 +860,13 @@ function shoppingScreen(){
 let inventoryIds=[];
 function inventoryScreen(){
  const needed=grocery?new Set(groceryRows().map(n=>n.id)):new Set();
- inventoryIds=[...foods.filter(f=>stock.has(f.id)),...extraProducts().filter(f=>needed.has(f.id))].filter(f=>f.id!=='water').sort((a,b)=>Number(needed.has(b.id))-Number(needed.has(a.id))||a.name.localeCompare(b.name,'fr')).map(f=>f.id);
+ inventoryIds=foods.filter(f=>stock.has(f.id)||(isExtra(f)&&needed.has(f.id))).filter(f=>f.id!=='water').sort((a,b)=>Number(needed.has(b.id))-Number(needed.has(a.id))||a.name.localeCompare(b.name,'fr')).map(f=>f.id);
  const line=id=>{const f=allFood(id),own=payload('stock',stockKey(active,id)),grams=gramsFor(f),q=own?.quantityG==null?null:formatQuantity(own.quantityG,f,grams);return `<label class="inventory-line"><strong>${e(f.name)}</strong><small>${needed.has(id)?'Nécessaire pour cette période':'Autre aliment présent'} · ${e(grams?'g':f.unit)}${own?.quantityUpdatedAt?' · relevé '+e(new Date(own.quantityUpdatedAt).toLocaleDateString('fr-FR')):''}</small><input name="qty_${id}" type="text" data-decimal inputmode="decimal" data-min="0" data-max="${grams?100000:100000/f.grams}" step="any" value="${q?.value??''}" placeholder="Quantité inconnue" data-factor="${grams?1:f.grams}" data-initial="${q?.value??''}" data-original="${own?.quantityG??''}"><output>${own?.quantityG==null?'':e(bothUnits(own.quantityG,f))}</output><small>0 = il n’en reste plus · vide = je ne sais pas</small></label>`;};
  open(`<span class="eyebrow">UN PETIT TOUR DES PLACARDS</span><h2>Combien t’en reste-t-il ?</h2><p class="muted">Quantités utilisables dans l’état indiqué. ${profile(active)?.scale===false?'Les mesures donnent une estimation, à calibrer sur les emballages.':'Les unités suivent tes réglages de mesure.'} Tu peux laisser une quantité inconnue.</p><form id="inventory-form"><div class="inventory-grid">${inventoryIds.filter(id=>needed.has(id)||!grocery).map(line).join('')}</div>${grocery?`<details class="section"><summary>Les autres aliments présents (${inventoryIds.filter(id=>!needed.has(id)).length})</summary><div class="inventory-grid">${inventoryIds.filter(id=>!needed.has(id)).map(line).join('')}</div></details>`:''}<button class="primary">Confirmer mon stock ${icon('check')}</button></form>`);
 }
-function transferScreen(id,mode){
+function transferScreen(id,mode,repeatDate){
  const p=payload('meal',id),batch=p.batchId?list('meal').filter(x=>x.payload.batchId===p.batchId):[];
- open(`<h2>${mode==='move'?'Déplacer':'Dupliquer'} ce repas.</h2><p>${e(p.name)}</p><form id="transfer-form" data-id="${id}" data-mode="${mode}" data-new-key="${crypto.randomUUID()}" data-batch="${crypto.randomUUID()}"><div class="form-grid"><label>Jour<input name="date" type="date" value="${p.date}" required></label><label>Repas<select name="slot">${Object.entries(labels).map(([k,v])=>`<option value="${k}" ${k===p.slot?'selected':''}>${v}</option>`).join('')}</select></label></div>${mode==='duplicate'?weekPicker(p.date,null):''}${batch.length>1?'<label class="check"><input name="batch" type="checkbox" checked>Les deux portions de cette préparation</label>':''}<p class="muted">Les quantités enregistrées sont conservées. ${mode==='duplicate'?'Coche les jours qui doivent recevoir une nouvelle copie du repas.':p.status==='consumed'?'La date de consommation changera aussi dans ton historique.':''}</p>${warningSlot()}<button class="primary">${mode==='move'?'Déplacer':'Dupliquer'}</button></form>`);updateWarnings();
+ open(`<h2>${repeatDate?'Reprendre ma portion':mode==='move'?'Déplacer ce repas':'Dupliquer ce repas'}.</h2><p>${e(p.name)}</p><form id="transfer-form" data-id="${id}" data-mode="${mode}" data-new-key="${crypto.randomUUID()}" data-batch="${crypto.randomUUID()}"><div class="form-grid"><label>Jour<input name="date" type="date" value="${repeatDate||p.date}" required></label><label>Repas<select name="slot">${Object.entries(labels).map(([k,v])=>`<option value="${k}" ${k===p.slot?'selected':''}>${v}</option>`).join('')}</select></label></div>${mode==='duplicate'?weekPicker(repeatDate||p.date,repeatDate||null):''}${batch.length>1?'<label class="check"><input name="batch" type="checkbox" '+(repeatDate?'':'checked')+'>Les deux portions de cette préparation</label>':''}<p class="muted">Les quantités enregistrées sont conservées. ${mode==='duplicate'?'Coche les jours qui doivent recevoir une nouvelle copie du repas.':p.status==='consumed'?'La date de consommation changera aussi dans ton historique.':''}</p>${warningSlot()}<button class="primary">${repeatDate?'Ajouter au planning':mode==='move'?'Déplacer':'Dupliquer'}</button></form>`);updateWarnings();
 }
 async function actionV4(a,b){
  const id=b.dataset.id;
@@ -855,7 +892,7 @@ async function submitV4(form,fd){
   const owner=active;for(const id of inventoryIds){const input=form.elements.namedItem('qty_'+id),value=input.value.trim(),g=value===''?null:decimal(value)*Number(input.dataset.factor);if(g!==null&&(!Number.isFinite(g)||g<0||g>100000))throw Error('Vérifie les quantités du stock.');}
   const changes=inventoryIds.map(id=>{const input=form.elements.namedItem('qty_'+id),g=input.value.trim()===''?null:decimal(input.value)===decimal(input.dataset.initial)?Number(input.dataset.original):round(decimal(input.value)*Number(input.dataset.factor),3),key=stockKey(owner,id),old=payload('stock',key)||{};return {kind:'stock',key,expectedRev:row('stock',key)?.rev??null,payload:{...old,profile:owner,foodId:id,selected:g!==0,habitual:true,quantityG:g,quantityUpdatedAt:g===null?null:new Date().toISOString()}};});
   await commitItems(changes);
-  stock=profileStock(foods,rows,active);if(grocery)shoppingScreen();else{close();pantry();toast('Quantités enregistrées.');}
+  stock=profileStock(foods.filter(isIngredient),rows,active);if(grocery)shoppingScreen();else{close();pantry();toast('Quantités enregistrées.');}
  }
  else if(form.id==='transfer-form'){
   const id=form.dataset.id,p=payload('meal',id),duplicate=form.dataset.mode==='duplicate',batch=fd.has('batch')&&p.batchId?list('meal').filter(x=>x.payload.batchId===p.batchId):[row('meal',id)],date=String(fd.get('date')),slot=String(fd.get('slot'));
@@ -888,7 +925,7 @@ function renderIngredientOptions(query) {
  const container=$('#ingredient-options');
  if(!container)return;
  const q=normalizeSearch(query);
- const matches=foods.filter(f=>!draftLines.some(l=>l.id===f.id)&&normalizeSearch(f.name).includes(q));
+ const matches=draftFoods().filter(f=>!draftLines.some(l=>l.id===f.id)&&normalizeSearch(f.name).includes(q));
  container.innerHTML=matches.slice(0,q?80:5).map(f=>`<button type="button" class="chip" data-action="add-found" data-id="${e(f.id)}">${icon('plus')}${e(f.name)}</button>`).join('') || '<small>Aucun autre aliment trouvé.</small>';
 }
 

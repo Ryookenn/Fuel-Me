@@ -173,3 +173,17 @@ button.day-heading:is(:hover,:focus-visible){background:var(--soft)}
 @media(min-width:740px){.goal-comparison{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .day-strip .date-dot{width:5px;height:5px;border-radius:50%;margin:3px 0;background:transparent}
 .day-strip .date-dot.has-entries{background:currentColor}
+.planner-launch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 16px}
+.planner-launch button{min-width:0;padding:10px;font-size:.86rem}
+.remaining{margin:4px 0 12px;color:var(--ink);font-weight:600}
+.day-nutrients summary{cursor:pointer;padding:9px 0;font-weight:600}
+.quick-plan{margin:6px 0 12px;width:100%}.quick-warning:empty{display:none}
+#milestone.visible{max-width:min(420px,calc(100vw - 20px));gap:12px;padding:10px 14px}
+#milestone img{width:53px;height:63px;flex-shrink:0;object-fit:contain;transform-origin:50% 85%;animation:sticker-nod .8s ease-out}
+#milestone strong,#milestone small{display:block}#milestone small{color:#e1eedb;font-size:.76rem}
+.agenda-entry.just-consumed{animation:meal-confirm 1.15s ease-out;border-radius:10px}
+@keyframes sticker-nod{0%{transform:translateY(12px) scale(.8) rotate(-8deg)}40%{transform:translateY(-3px) rotate(5deg)}65%{transform:rotate(-4deg)}100%{transform:none}}
+@keyframes meal-confirm{0%,30%{background:#deefdb}100%{background:transparent}}
+@media(max-width:640px){.planner-launch{grid-template-columns:1fr 1fr}.planner-launch button{min-height:44px}}
+@media(prefers-reduced-motion:reduce){#milestone img,.agenda-entry.just-consumed{animation:none}}
+[data-action="edit-extra-roles"][hidden]{display:none}
