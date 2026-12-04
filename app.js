@@ -1,5 +1,5 @@
-import {measures, metrics, weekTargets, targetStatus} from './planner-tools.js?v=6.3';
-import {bands, targetReached, dayScore, dayTotals, newMilestones, snapshotLine, mealVariant} from './daily-review.js?v=6.3';
+import {measures, metrics, weekTargets, targetStatus} from './planner-tools.js?v=6.4';
+import {bands, targetReached, dayScore, dayTotals, newMilestones, snapshotLine, mealVariant} from './daily-review.js?v=6.4';
 import {decimal, bothUnits, splitBatch, periodBounds, consumptionReport, normalizeSearch} from './portions-journal.js';
 import {CONFIG} from './config.js';
 import {FOODS,RECIPES} from './data.js';
@@ -333,10 +333,10 @@ async function commitMeals(changes, celebrate=false, products=[]) {
   const old=row('scoreday',key), {targets,estimated}=goalsAt(m.profile,m.date);
   if(!targets)continue;
   const before=dayTotals(meals,m.profile,m.date).consumed;
-  const next=dayTotals(after,m.profile,m.date).consumed, seen=old?.payload.seenAtTarget||[];
-  const hits=celebrate?newMilestones(before,next,targets,seen):[];
+  const next=dayTotals(after,m.profile,m.date).consumed;
+  const hits=celebrate?newMilestones(before,next,targets):[];
   dailyChanges.push({kind:'scoreday',key,expectedRev:old?.rev??null,payload:{
-   estimated:!!estimated, ...old?.payload, targets, seenAtTarget:[...seen,...hits],lastChange:crypto.randomUUID()
+   estimated:!!estimated, ...old?.payload, targets, lastChange:crypto.randomUUID()
   }});
   if(hits.length&&m.profile===active)announcements.push(hits);
  }
@@ -345,19 +345,25 @@ async function commitMeals(changes, celebrate=false, products=[]) {
 }
 
 let celebrationTimer;
-function announceMilestone(keys,anchor,date=day) {
+function announceMilestone(keys,date=day) {
  if(!keys?.length)return;
- const node=$('#milestone'), labels=bands.filter(b=>keys.includes(b.key)).map(b=>b.label.toLocaleLowerCase('fr'));
- const message=keys.includes('all')?'Tes trois cibles sont atteintes !':labels.length===1
-  ? 'Cible atteinte en '+labels[0]+' !':'Cibles atteintes en '+labels.join(' et ')+' !';
+ const dialog=$('#celebration'), triple=keys.includes('all');
+ const reached=bands.filter(b=>triple||keys.includes(b.key));
+ const goals=dayGoals(active,date), actual=dayTotals(list('meal'),active,date).consumed;
+ const title=triple?'Le triplé !':reached.length===1?reached[0].label+' !':'Double objectif !';
+ const fmt=v=>v.toLocaleString('fr-FR',{maximumFractionDigits:1});
+ const chips=reached.map(b=>`<li><strong>${e(b.label)}</strong> ${fmt(actual[b.key])} / ${fmt(goals[b.key])} g</li>`).join('');
+ const colors=['#ffc268','#d8fa99','#ff8a66','#87dfc6'];
+ const confetti=Array.from({length:triple?76:48},(_,i)=>
+  `<i style="left:${Math.random()*100}%;--delay:${Math.random()*1.25}s;--drift:${Math.random()*120-60}px;--spin:${Math.round(Math.random()*600-300)}deg;background:${colors[i%4]}"></i>`).join('');
  clearTimeout(celebrationTimer);
- const goals=dayGoals(active,date),actual=dayTotals(list('meal'),active,date).consumed;
- const numbers=bands.filter(b=>keys.includes(b.key)||keys.includes('all')).map(b=>b.label+' '+round(actual[b.key],1)+' / '+goals[b.key]+' g').join(' · ');
- node.innerHTML='<img src="./images/bravo.webp" alt=""><span><strong>Bravo ! '+e(message)+'</strong><small>'+e(numbers)+'</small></span>';
- node.style.removeProperty('bottom');
- if(anchor){const top=anchor.getBoundingClientRect().top;if(top>130&&top<innerHeight)node.style.bottom=(innerHeight-top+6)+'px';}
- node.classList.remove('visible');void node.offsetWidth;node.classList.add('visible');
- celebrationTimer=setTimeout(()=>{node.classList.remove('visible');node.replaceChildren();},3200);
+ dialog.innerHTML=`<div class="confetti" aria-hidden="true">${confetti}</div>
+ <div class="victory"><div class="sticker-stage"><img src="./images/bravo.webp" alt=""></div>
+ <p>Bravo, ${e(name(active))} !</p><h2 id="victory-title">${title}</h2>
+ <ul>${chips}</ul><button type="button" autofocus>Continuer</button></div>`;
+ if(!dialog.open)dialog.showModal();
+ dialog.onclick=()=>dialog.close();
+ celebrationTimer=setTimeout(()=>{if(dialog.open)dialog.close();},6500);
 }
 
 const shortDay=date=>new Date(date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
@@ -709,7 +715,7 @@ document.addEventListener('click',async ev=>{
    planner();app.querySelector('.day-nutrients').open=expanded;
    const next=app.querySelector('[data-action="meal-toggle"][data-id="'+CSS.escape(id)+'"]');
    if(next){window.scrollBy({top:next.getBoundingClientRect().top-position,behavior:'instant'});next.focus({preventScroll:true});if(consuming)next.closest('.agenda-entry').classList.add('just-consumed');}
-   announceMilestone(hits,next,p.date);}
+   announceMilestone(hits,p.date);}
   else if(a==='meal-delete'){const old=payload('meal',id);await write(()=>remove('meal',id));planner();offerUndo(old.status==='consumed'?'Repas retiré du planning et de ton historique.':'Repas retiré.',async()=>{if(row('meal',id))throw Error('Ce repas a déjà été rétabli.');await save('meal',id,old);planner();});}
   else if(a==='meal-show'){
    const p=payload('meal',id);if(p.status==='planned'&&p.lines?.length){ingredientScreen(id);return;}open(`<h2>${e(p.name)}</h2><p>${e(name(p.profile))} · ${e(p.date)} · ${labels[p.slot]}</p>${macros(p.n)}<ul class="ingredients">${(p.lines||[]).map(l=>`<li><span>${e(l.name)}</span><span>${e(bothUnits(l.g,l.measure||foods.find(f=>f.id===l.id)||{grams:100,unit:'portion',step:.5}))}</span></li>`).join('')}</ul><small>Macros et quantités enregistrées lors de la planification. ${p.nutritionVersion>=4?'Énergie additionnée depuis les kcal/100 g des ingrédients.':'Ancien repas : valeurs historiques conservées. Replanifie-le pour utiliser les kcal/100 g.'}</small>${p.steps?.length?'<h3>Préparation</h3>'+recipeSteps({steps:p.steps}):''}`);

@@ -139,15 +139,6 @@ button.day-heading:is(:hover,:focus-visible){background:var(--soft)}
 .variant-lines small{display:block;color:#54685b;font-weight:400}.variant-lines label:has(input:not(:checked)) span{color:#647568;text-decoration:line-through}
 .history-score{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--soft);border-radius:16px;padding:14px 18px;margin:16px 0 6px}
 .history-score strong{display:block;font-size:1.8rem;line-height:1.2}.history-score strong small,.history-score p{font-size:.82rem;color:#526357}.history-score p{max-width:55%}
-#milestone{position:fixed;z-index:101;left:50%;bottom:calc(95px + env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:none;max-width:calc(100vw - 24px);width:max-content}
-#milestone.visible{display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:18px;background:var(--ink);color:white;box-shadow:0 6px 22px #143b3129;font-weight:600;animation:milestone-in .3s ease-out}
-#milestone svg{box-sizing:content-box;padding:5px;width:19px;height:19px;border-radius:50%;background:#c9e6ac;color:#173e35;animation:milestone-pulse .48s ease-out}
-#milestone svg path{stroke-dasharray:30;animation:milestone-check .4s ease-out}
-@keyframes milestone-in{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
-@keyframes milestone-check{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
-@keyframes milestone-pulse{50%{transform:scale(1.13)}}
-@media(min-width:901px){#milestone{left:calc(50% + var(--nav-width)/2);bottom:28px}}
-@media(prefers-reduced-motion:reduce){#milestone.visible,#milestone svg,#milestone svg path{animation:none}}
 
 /* Jour sélectionné et journal nutritionnel */
 .day-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:12px 0 18px}
@@ -178,12 +169,25 @@ button.day-heading:is(:hover,:focus-visible){background:var(--soft)}
 .remaining{margin:4px 0 12px;color:var(--ink);font-weight:600}
 .day-nutrients summary{cursor:pointer;padding:9px 0;font-weight:600}
 .quick-plan{margin:6px 0 12px;width:100%}.quick-warning:empty{display:none}
-#milestone.visible{max-width:min(420px,calc(100vw - 20px));gap:12px;padding:10px 14px}
-#milestone img{width:53px;height:63px;flex-shrink:0;object-fit:contain;transform-origin:50% 85%;animation:sticker-nod .8s ease-out}
-#milestone strong,#milestone small{display:block}#milestone small{color:#e1eedb;font-size:.76rem}
 .agenda-entry.just-consumed{animation:meal-confirm 1.15s ease-out;border-radius:10px}
-@keyframes sticker-nod{0%{transform:translateY(12px) scale(.8) rotate(-8deg)}40%{transform:translateY(-3px) rotate(5deg)}65%{transform:rotate(-4deg)}100%{transform:none}}
 @keyframes meal-confirm{0%,30%{background:#deefdb}100%{background:transparent}}
 @media(max-width:640px){.planner-launch{grid-template-columns:1fr 1fr}.planner-launch button{min-height:44px}}
-@media(prefers-reduced-motion:reduce){#milestone img,.agenda-entry.just-consumed{animation:none}}
 [data-action="edit-extra-roles"][hidden]{display:none}
+#celebration{position:fixed;inset:0;box-sizing:border-box;margin:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);border:0;border-radius:0;color:#fffbec;background:radial-gradient(ellipse at 50% 40%,#376146eb,#0c2524f2 65%);overflow:auto;text-align:center;transform:none}
+#celebration[open]{display:grid;place-items:center}
+#celebration::backdrop{background:#071716ce}
+.victory{position:relative;z-index:1;padding:12px 0;max-width:36rem}
+.sticker-stage{position:relative;display:grid;place-items:center;isolation:isolate}
+.sticker-stage::before{content:"";position:absolute;z-index:-1;width:min(64vw,34vh);aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(from 6deg,#ffdf8540 0deg 7deg,transparent 7deg 22deg);mask-image:radial-gradient(black 32%,transparent 72%);transform:scale(1.7);animation:victory-rays 7s linear both}
+.sticker-stage img{width:auto;height:min(36vh,255px);filter:drop-shadow(0 10px 14px #06190c75);animation:victory-pop 1s both}
+.victory p{color:#d8fa99;font-weight:700;margin:16px 0 0}
+#celebration h2{color:#fffbec;font-size:clamp(2rem,7vw,4rem);line-height:1.04;margin:6px 0 14px;letter-spacing:-.04em}
+.victory ul{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:0;list-style:none}
+.victory li{padding:5px 11px;background:#ffffff16;border-radius:18px;font-size:.88rem}
+.victory button{margin-top:8px;background:#d8fa99;color:#173e35;min-height:44px}
+.confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.confetti i{position:absolute;top:-18px;width:8px;height:15px;border-radius:3px;animation:victory-fall 3s var(--delay) ease-in 2 both}
+@keyframes victory-fall{to{transform:translate(var(--drift),110vh) rotate(var(--spin))}}
+@keyframes victory-pop{0%{transform:translateY(38%) scale(.35) rotate(-17deg);opacity:0}55%{transform:scale(1.13) rotate(7deg);opacity:1}78%{transform:scale(.97) rotate(-4deg)}100%{transform:none}}
+@keyframes victory-rays{to{transform:scale(1.7) rotate(85deg)}}
+@media(prefers-reduced-motion:reduce){.confetti{display:none}.sticker-stage img,.sticker-stage::before,.agenda-entry.just-consumed{animation:none}}

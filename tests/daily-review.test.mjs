@@ -9,8 +9,8 @@ test('Zones indépendantes, bornes incluses et absence de score pour une cible i
  assert.equal(dayScore(empty,goals),0);
  assert.equal(dayScore({p:190,c:250,f:75},goals)<100,true);
  assert.equal(dayScore(goals,{}),null);
- assert.deepEqual(newMilestones(empty,goals,goals,['p']),['c','f','all']);
- assert.deepEqual(newMilestones(empty,goals,goals,['p','c','f','all']),[]);
+ assert.deepEqual(newMilestones(empty,goals,goals),['p','c','f','all']);
+ assert.deepEqual(newMilestones(goals,goals,goals),[]);
 });
 test('Projection et consommation selon la date et le profil, déplacement sans double compte',()=>{
  const meal=(key,status,profile,date,kcal)=>({key,payload:{profile,date,status,n:{kcal,p:10,c:10,f:10}}});
@@ -31,14 +31,15 @@ test('Retrait réversible sur une seule portion, valeurs figées et quantités d
 test('Une annonce au franchissement de la cible exacte, même au-delà de la zone de score',()=>{
  const target={p:146,c:243,f:65};
  const at=p=>({...empty,p});
- const hits=(from,to,seen=[])=>newMilestones(at(from),at(to),target,seen);
+ const hits=(from,to)=>newMilestones(at(from),at(to),target);
  assert.deepEqual(hits(126,137),[]);
  assert.deepEqual(hits(136,146),['p']);
  assert.deepEqual(hits(120,170),['p']);
  assert.deepEqual(hits(145,145.99),[]);
  assert.deepEqual(hits(146,155),[]);
- assert.deepEqual(hits(132,170,['p']),[]);
+ assert.deepEqual(hits(170,132),[]);
+ assert.deepEqual(hits(132,170),['p']);
  assert.deepEqual(hits(null,146),[]);
- assert.deepEqual(newMilestones({...target,c:240}, {...target,p:200,c:246},target,['p','f']),['c','all']);
+ assert.deepEqual(newMilestones({...target,c:240}, {...target,p:200,c:246},target),['c','all']);
  assert.deepEqual(newMilestones(empty,{...empty,p:131.39999999999998},{...target,p:131.4}),['p']);
 });

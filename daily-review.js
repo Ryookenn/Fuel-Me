@@ -43,11 +43,11 @@ export function targetReached(value, target) {
   return value >= target - Number.EPSILON * Math.max(1,target) * 8;
 }
 
-export function newMilestones(before, after, targets, seen = []) {
+export function newMilestones(before, after, targets) {
   const reached = (total,b) => targetReached(total?.[b.key], targets?.[b.key]);
   const crossed = bands.filter(b => reached(before,b) === false && reached(after,b) === true);
-  const keys = crossed.filter(b => !seen.includes(b.key)).map(b => b.key);
-  if (crossed.length && !seen.includes('all') && bands.every(b => reached(after,b))) keys.push('all');
+  const keys = crossed.map(b => b.key);
+  if (crossed.length && bands.every(b => reached(after,b))) keys.push('all');
   return keys;
 }
 
