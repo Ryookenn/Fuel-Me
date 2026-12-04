@@ -1,5 +1,5 @@
-import {measures, metrics, weekTargets, targetStatus} from './planner-tools.js?v=6.4';
-import {bands, targetReached, dayScore, dayTotals, newMilestones, snapshotLine, mealVariant} from './daily-review.js?v=6.4';
+import {measures, metrics, weekTargets, targetStatus} from './planner-tools.js?v=6.5';
+import {bands, targetReached, dayScore, dayTotals, newMilestones, snapshotLine, mealVariant} from './daily-review.js?v=6.5';
 import {decimal, bothUnits, splitBatch, periodBounds, consumptionReport, normalizeSearch} from './portions-journal.js';
 import {CONFIG} from './config.js';
 import {FOODS,RECIPES} from './data.js';
@@ -33,6 +33,15 @@ function toast(text){
 function fail(err){console.error(err);toast(err.message||'Une erreur est survenue.');if(retryWrite&&modal.open)modal.querySelector('.dialog-feedback')?.insertAdjacentHTML('beforeend','<button data-action="retry-write">Réessayer l’enregistrement</button>');}
 function assertOnline(){if(!navigator.onLine)throw Error('Connexion nécessaire : aucune modification hors ligne n’est enregistrée.');}
 function checked(result){if(result.error)throw result.error;return result.data;}
+let stickerOwner='', stickerUrls=[];
+async function loadStickers(){
+ const owner=session?.user.id;
+ if(!owner || (owner===stickerOwner && stickerUrls.length===2))return;
+ const {data,error}=await db.from('fuel_stickers').select('position,webp').eq('space_id',CONFIG.space).order('position');
+ if(error || session?.user.id!==owner)return;
+ stickerUrls=(data||[]).filter(s=>/^[A-Za-z0-9+/]+=*$/.test(s.webp)).map(s=>'data:image/webp;base64,'+s.webp);
+ stickerOwner=owner;
+}
 async function reload(){
  if(refreshBusy)return;refreshBusy=true;
  try{
@@ -45,7 +54,7 @@ async function reload(){
   if(!members.some(m=>m.user_id===active))active=members[0].user_id;
   localStorage.setItem('fuel-profile',active);
   foods=merge(FOODS,list('food'));recipes=mergeRecipes().filter(r=>!r.hidden);
-  await seedPastGoals();
+  await Promise.all([seedPastGoals(),loadStickers()]);
   await ensureProfileStock(active);stock=profileStock(foods.filter(isIngredient),rows,active);
  }finally{refreshBusy=false;}
 }
@@ -358,7 +367,7 @@ function announceMilestone(keys,date=day) {
   `<i style="left:${Math.random()*100}%;--delay:${Math.random()*1.25}s;--drift:${Math.random()*120-60}px;--spin:${Math.round(Math.random()*600-300)}deg;background:${colors[i%4]}"></i>`).join('');
  clearTimeout(celebrationTimer);
  dialog.innerHTML=`<div class="confetti" aria-hidden="true">${confetti}</div>
- <div class="victory"><div class="sticker-stage"><img src="./images/bravo.webp" alt=""></div>
+ <div class="victory"><div class="sticker-stage"><div class="sticker-pair">${(stickerOwner===session?.user.id?stickerUrls:[]).map(url=>'<img src="'+url+'" alt="">').join('')}</div></div>
  <p>Bravo, ${e(name(active))} !</p><h2 id="victory-title">${title}</h2>
  <ul>${chips}</ul><button type="button" autofocus>Continuer</button></div>`;
  if(!dialog.open)dialog.showModal();
@@ -1068,7 +1077,7 @@ async function start(){
   db=createClient(projectURL.origin,CONFIG.key.trim(),{auth:{storageKey:'fuel-me-auth',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
   session=checked(await db.auth.getSession()).session;active=localStorage.getItem('fuel-profile')||session?.user.id||'';
   if(session){await reload();restoreRoute();}render();
-  db.auth.onAuthStateChange((event,s)=>{session=s;if(event==='SIGNED_OUT'){rows=[];members=[];foods=[];recipes=[];stock.clear();close();render();}});
+  db.auth.onAuthStateChange((event,s)=>{session=s;if(event==='SIGNED_OUT'){stickerUrls=[];stickerOwner='';const victory=$('#celebration');if(victory.open)victory.close();victory.replaceChildren();rows=[];members=[];foods=[];recipes=[];stock.clear();close();render();}});
   setInterval(async()=>{if(session&&(!editing||$('#shared-collection'))&&!polling&&document.visibilityState==='visible'&&navigator.onLine){polling=true;try{await reload();if(!lastChanged)return;if($('#shared-collection')){sharedResults($('#shared-search').value);return;}if(route==='ideas'||route==='favorites')cards();else if(route==='pantry')foodList();else if(!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))render();}catch(err){console.warn(err.message);}finally{polling=false;}}},15000);
   window.addEventListener('focus',()=>{if(session&&!editing)reload().then(()=>{if(!editing&&lastChanged)render();}).catch(fail);});
   if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn);

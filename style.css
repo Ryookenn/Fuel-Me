@@ -179,7 +179,10 @@ button.day-heading:is(:hover,:focus-visible){background:var(--soft)}
 .victory{position:relative;z-index:1;padding:12px 0;max-width:36rem}
 .sticker-stage{position:relative;display:grid;place-items:center;isolation:isolate}
 .sticker-stage::before{content:"";position:absolute;z-index:-1;width:min(64vw,34vh);aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(from 6deg,#ffdf8540 0deg 7deg,transparent 7deg 22deg);mask-image:radial-gradient(black 32%,transparent 72%);transform:scale(1.7);animation:victory-rays 7s linear both}
-.sticker-stage img{width:auto;height:min(36vh,255px);filter:drop-shadow(0 10px 14px #06190c75);animation:victory-pop 1s both}
+.sticker-pair{display:flex;align-items:center;justify-content:center;animation:victory-pop 1s both}
+.sticker-pair img{display:block;width:auto;height:min(36vh,255px,49vw);filter:drop-shadow(0 10px 14px #06190c75)}
+.sticker-pair img:first-child{transform:rotate(-8deg)}
+.sticker-pair img+img{position:relative;margin-left:clamp(-46px,-8vw,-25px);transform:translateY(4%) rotate(9deg)}
 .victory p{color:#d8fa99;font-weight:700;margin:16px 0 0}
 #celebration h2{color:#fffbec;font-size:clamp(2rem,7vw,4rem);line-height:1.04;margin:6px 0 14px;letter-spacing:-.04em}
 .victory ul{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:0;list-style:none}
@@ -190,4 +193,4 @@ button.day-heading:is(:hover,:focus-visible){background:var(--soft)}
 @keyframes victory-fall{to{transform:translate(var(--drift),110vh) rotate(var(--spin))}}
 @keyframes victory-pop{0%{transform:translateY(38%) scale(.35) rotate(-17deg);opacity:0}55%{transform:scale(1.13) rotate(7deg);opacity:1}78%{transform:scale(.97) rotate(-4deg)}100%{transform:none}}
 @keyframes victory-rays{to{transform:scale(1.7) rotate(85deg)}}
-@media(prefers-reduced-motion:reduce){.confetti{display:none}.sticker-stage img,.sticker-stage::before,.agenda-entry.just-consumed{animation:none}}
+@media(prefers-reduced-motion:reduce){.confetti{display:none}.sticker-pair,.sticker-stage::before,.agenda-entry.just-consumed{animation:none}}
