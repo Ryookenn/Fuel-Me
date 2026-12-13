@@ -19,7 +19,7 @@ create table if not exists public.fuel_members (
 -- Toutes les données de l'app : une ligne par (espace, type, clé), contenu en JSON.
 create table if not exists public.fuel_items (
   space_id uuid not null references public.fuel_spaces(id) on delete cascade,
-  kind text not null check (kind in ('profile','stock','food','recipe','favorite','meal','portion','shopping','scoreday')),
+  kind text not null check (kind in ('profile','stock','food','recipe','favorite','meal','portion','shopping','scoreday','cheer')),
   key text not null check (length(key) between 1 and 200),
   payload jsonb not null check (jsonb_typeof(payload) = 'object'),
   rev integer not null default 1 check (rev > 0),

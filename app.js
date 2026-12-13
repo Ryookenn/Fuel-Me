@@ -2,8 +2,9 @@ import {createClient} from './vendor/supabase.js';
 import {measures, metrics, weekTargets, targetStatus} from './planner-tools.js';
 import {bands, targetReached, dayScore, dayTotals, newMilestones, snapshotLine, mealVariant} from './daily-review.js';
 import {icon} from './icons.js';
-import {startScan, validBarcode, lookupBarcode} from './barcode.js';
+import {startScan, readBarcodeImage, validBarcode, lookupBarcode} from './barcode.js';
 import {fmt, fmtG, fmtKcal} from './format.js';
+import {haptic, burst, sprinkle, animateNumbers, animateRings, dailyMessage, weekRecap, calm} from './delight.js';
 import {slotNow, overdueMeals, streak, lastDays, stockDeductions, momentIdeas} from './today.js';
 import {decimal, bothUnits, splitBatch, periodBounds, consumptionReport, normalizeSearch} from './portions-journal.js';
 import {CONFIG} from './config.js';
@@ -183,14 +184,12 @@ async function ensureProfileStock(profileId) {
   if (row('stock', marker)) return;
   assertOnline();
   const previous = profileStock(foods.filter(isIngredient), rows, profileId);
-  const initial = foods
-    .filter(isIngredient)
-    .map(f => ({
-      space_id: CONFIG.space,
-      kind: 'stock',
-      key: stockKey(profileId, f.id),
-      payload: {profile: profileId, foodId: f.id, selected: previous.has(f.id)}
-    }));
+  const initial = foods.filter(isIngredient).map(f => ({
+    space_id: CONFIG.space,
+    kind: 'stock',
+    key: stockKey(profileId, f.id),
+    payload: {profile: profileId, foodId: f.id, selected: previous.has(f.id)}
+  }));
   initial.push({space_id: CONFIG.space, kind: 'stock', key: marker, payload: {profile: profileId, initialized: true}});
   checked(await db.from('fuel_items').upsert(initial, {onConflict: 'space_id,kind,key', ignoreDuplicates: true}));
   rows = checked(await loadItems());
@@ -359,7 +358,10 @@ function macros(n) {
     )}</div>${n.missingEnergy?.length ? `<p class="notice">Kcal/100 g à compléter : ${e(n.missingEnergy.map(id => foods.find(f => f.id === id)?.name || id).join(', '))}. Va dans Aliments → Gérer calories et mesures.</p>` : ''}`;
 }
 
+let sheetGen = 0;
 function open(html) {
+  sheetGen++;
+  modal.classList.remove('is-closing');
   stopCamera();
   if (!modal.open) lastFocus = document.activeElement;
   editing = true;
@@ -383,10 +385,11 @@ modal.addEventListener('close', () => {
 modal.addEventListener('click', ev => {
   if (ev.target === modal) {
     const r = modal.getBoundingClientRect();
-    if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) close();
+    if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) closeSheet();
   }
 });
 
+let navShown = '';
 function shell() {
   document.body.dataset.auth = 'yes';
   const current = {
@@ -401,6 +404,8 @@ function shell() {
     `<label class="global-profile"><span class="sr">Cuisine et profil</span><select id="global-profile" aria-label="Cuisine et profil">${members.map(m => `<option value="${m.user_id}" ${active === m.user_id ? 'selected' : ''}>Chez ${e(name(m.user_id))}</option>`).join('')}</select></label><button class="connection-status" id="save-status" type="button" aria-label="État de l’enregistrement. Cliquer pour réessayer en cas d’échec.">${e(writeState)}</button><button class="account-avatar" data-action="route" data-route="profiles" aria-label="Ouvrir les profils">${e(name(active).slice(0, 1).toUpperCase())}</button><button class="icon-button logout-button" data-action="logout" aria-label="Se déconnecter" title="Se déconnecter">${icon('logout')}</button>`;
   $('#page-context').textContent = current;
   const t = daily();
+  const navRoute = route === 'favorites' ? 'ideas' : route;
+  queueMicrotask(() => (navShown = navRoute));
   $('#nav').innerHTML =
     `<a class="nav-brand" href="#" data-action="route" data-route="today">Fuel me<span>●</span></a><span class="nav-caption">TON QUOTIDIEN</span><div class="nav-links">${[
       ['today', 'home', 'Aujourd’hui'],
@@ -411,24 +416,43 @@ function shell() {
     ]
       .map(([r, i, n]) => {
         const on = route === r || (r === 'ideas' && route === 'favorites');
-        return `<button data-action="route" data-route="${r}" class="nav-link ${on ? 'active' : ''}" ${on ? 'aria-current="page"' : ''}><span class="nav-icon">${icon(i)}</span><span class="nav-label">${n}</span>${icon('chevron', 'nav-chevron')}</button>`;
+        return `<button data-action="route" data-route="${r}" class="nav-link ${on ? 'active' : ''} ${on && navShown !== r ? 'pop' : ''}" ${on ? 'aria-current="page"' : ''}><span class="nav-icon">${icon(i)}</span><span class="nav-label">${n}</span>${icon('chevron', 'nav-chevron')}</button>`;
       })
       .join(
         ''
       )}</div><div class="nav-bottom"><div class="nav-profile"><span class="account-avatar">${e(name(active).slice(0, 1).toUpperCase())}</span><div><strong>${e(name(active))}</strong><small>${t ? fmtKcal(t.kcal) + ' kcal · repère / jour' : 'Ton énergie, à ton rythme'}</small></div></div><span class="nav-footnote">Un peu de préparation.<br>Beaucoup de bonnes habitudes.</span></div>`;
 }
 
+// Bandeau de félicitations éphémère, en haut de l’écran.
+function cheerPill(text) {
+  document.querySelector('.cheer-pill')?.remove();
+  const pill = document.createElement('div');
+  pill.className = 'cheer-pill';
+  pill.setAttribute('role', 'status');
+  pill.textContent = text;
+  document.body.append(pill);
+  setTimeout(() => pill.classList.add('is-leaving'), 2800);
+  setTimeout(() => pill.remove(), 3200);
+}
+// Transitions entre écrans : fondu glissé quand le navigateur le permet (Chrome, Safari 18+).
+const navOrder = r => ['today', 'ideas', 'favorites', 'planner', 'pantry', 'profiles'].indexOf(r);
+function navigate(update, direction = 'forward') {
+  if (!document.startViewTransition || calm()) return update();
+  document.documentElement.dataset.nav = direction;
+  const t = document.startViewTransition(update);
+  t.finished.finally(() => delete document.documentElement.dataset.nav);
+}
 function profileSelect() {
   return `<label class="profile-select"><span>Le profil</span><select id="active-profile">${members.map(m => `<option value="${m.user_id}" ${active === m.user_id ? 'selected' : ''}>${e(name(m.user_id))}</option>`).join('')}</select></label>`;
 }
 
 // ——— Écran « Aujourd’hui » : la journée en un regard, valider en un geste. ———
 const slotWords = {breakfast: 'petit déjeuner', lunch: 'déjeuner', snack: 'goûter', dinner: 'dîner'};
-function ring(value, goal, {size = 56, stroke = 6, cls = ''} = {}) {
+function ring(value, goal, {size = 56, stroke = 6, cls = '', key = ''} = {}) {
   const r = (size - stroke) / 2,
     c = 2 * Math.PI * r,
     ratio = Number.isFinite(value) && goal > 0 ? Math.min(1, value / goal) : 0;
-  return `<svg class="ring ${cls}" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true"><circle class="ring-track" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-width="${stroke}"/><circle class="ring-value" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-width="${stroke}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - ratio)}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>`;
+  return `<svg class="ring ${cls}" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true"><circle class="ring-track" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-width="${stroke}"/><circle class="ring-value" ${key ? `data-key="${e(key)}"` : ''} cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-width="${stroke}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - ratio)}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>`;
 }
 function pastScores(date, n = 7) {
   const days = lastDays(date, n),
@@ -443,6 +467,78 @@ function pastScores(date, n = 7) {
 function todayMeal({key, payload: m}) {
   const done = m.status === 'consumed';
   return `<article class="today-meal ${done ? 'is-done' : ''}" data-swipe="${e(key)}"><div class="today-meal-copy"><small>${e(m.entryType === 'extra' ? extraCaption(m) : labels[m.slot])}</small><strong>${e(m.name)}</strong><span>${fmtKcal(m.n?.kcal, '?')} kcal · ${fmtG(m.n?.p, '?')} g prot.</span></div><button class="consume-button ${done ? 'is-consumed' : ''}" data-action="meal-toggle" data-id="${e(key)}" aria-pressed="${done}" aria-label="${done ? 'Annuler la consommation de' : 'Valider'} ${e(m.name)}">${icon('check')}<span>${done ? 'Mangé' : 'Valider'}</span></button></article>`;
+}
+// ——— Bilan de la semaine : le dimanche et le lundi, jusqu’à ce qu’on le referme. ———
+function recapWeek(date) {
+  const d = new Date(date + 'T12:00:00'),
+    dow = d.getDay();
+  if (dow !== 0 && dow !== 1) return null;
+  if (dow === 1) d.setDate(d.getDate() - 1);
+  return weekDates(isoDate(d));
+}
+function recapCard(date) {
+  const days = recapWeek(date);
+  if (!days) return '';
+  const id = active + ':' + days[0];
+  try {
+    if (localStorage.getItem('fuel-recap') === id) return '';
+  } catch {}
+  const report = consumptionReport(list('meal'), active, days[0], days[6]),
+    scores = new Map();
+  for (const [d, total] of report.days) {
+    const s = dayScore(total, dayGoals(active, d));
+    if (s !== null) scores.set(d, s);
+  }
+  const done = list('meal').filter(
+    m => m.payload.profile === active && m.payload.status === 'consumed' && days.includes(m.payload.date)
+  ).length;
+  const r = weekRecap(days, scores, done);
+  if (!r) return '';
+  const weights = weightHistory(profile(active)).filter(w => w.date && w.date <= days[6]),
+    before = [...weights].reverse().find(w => w.date < days[0]) || weights.find(w => days.includes(w.date)),
+    after = [...weights].reverse().find(w => days.includes(w.date)),
+    delta = before && after && before !== after ? after.kg - before.kg : null;
+  const word = r.average >= 85 ? 'Semaine en or.' : r.average >= 70 ? 'Belle semaine.' : 'Une semaine pour apprendre.';
+  const dayName = d => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', {weekday: 'long'});
+  return `<section class="panel recap-card" id="recap-card"><button class="close icon-button" data-action="recap-dismiss" data-id="${e(id)}" aria-label="Fermer le bilan">${icon('close')}</button><span class="eyebrow">BILAN DE TA SEMAINE</span><h2>${word}</h2><div class="recap-grid"><div><strong data-count="${r.average}" data-key="recap-avg">${r.average}</strong><small>score moyen</small></div><div><strong>${r.good}<small>/${r.tracked}</small></strong><small>jours à 80+</small></div><div><strong>${r.meals}</strong><small>repas validés</small></div>${delta !== null ? `<div><strong>${delta > 0 ? '+' : ''}${fmt(delta, 1)}<small> kg</small></strong><small>sur la semaine</small></div>` : ''}</div>${r.best ? `<p class="recap-best">${icon('spark')}Meilleur jour : <strong class="first-cap">${e(dayName(r.best))}</strong> avec ${r.bestScore}/100.</p>` : ''}</section>`;
+}
+// ——— À deux : voir où en est l’autre et lui envoyer un encouragement. ———
+const cheerWords = {'💪': 'Force !', '👏': 'Bravo !', '🔥': 'En feu !', '❤️': 'Avec toi !'};
+function partnerOf(id) {
+  return members.find(m => m.user_id !== id)?.user_id || '';
+}
+function duoCard(date) {
+  const me = session?.user.id,
+    other = partnerOf(me);
+  if (!other || active !== me) return '';
+  const all = list('meal'),
+    {consumed, eaten} = dayTotals(all, other, date),
+    goals = dayGoals(other, date),
+    score = eaten ? dayScore(consumed, goals) : null;
+  const done = all
+    .filter(m => m.payload.profile === other && m.payload.date === date && m.payload.status === 'consumed')
+    .sort((a, b) => slotOrderIndex(b.payload) - slotOrderIndex(a.payload));
+  const sent = row('cheer', other)?.payload,
+    sentToday = sent?.from === me && String(sent.at || '').slice(0, 10) === date;
+  return `<section class="panel duo-card"><div class="duo-head"><span class="duo-avatar">${e(name(other).slice(0, 1).toUpperCase())}</span><div><span class="eyebrow">ET ${e(name(other)).toUpperCase()} ?</span><p>${done.length ? `${done.length} repas validé${done.length > 1 ? 's' : ''} · dernier : <strong>${e(done[0].payload.name)}</strong>` : 'Pas encore de repas validé aujourd’hui.'}</p></div>${score !== null ? `<div class="duo-score">${ring(score, 100, {size: 52, stroke: 6, cls: 'ring-score', key: 'duo'})}<strong>${score}</strong></div>` : ''}</div><div class="duo-cheers" role="group" aria-label="Encourager ${e(name(other))}">${Object.keys(
+    cheerWords
+  )
+    .map(
+      emo =>
+        `<button class="cheer-button ${sentToday && sent.emoji === emo ? 'is-sent' : ''}" data-action="cheer" data-id="${emo}" aria-label="Envoyer ${emo} à ${e(name(other))}">${emo}</button>`
+    )
+    .join(
+      ''
+    )}<small>${sentToday ? 'Encouragement envoyé ✓' : 'Un petit mot pour ' + e(name(other)) + ' ?'}</small></div></section>`;
+}
+function cheerBanner() {
+  const me = session?.user.id,
+    c = row('cheer', me)?.payload;
+  if (!c?.at || Date.now() - Date.parse(c.at) > 36 * 3600e3) return '';
+  try {
+    if (localStorage.getItem('fuel-cheer-seen') === c.at) return '';
+  } catch {}
+  return `<section class="cheer-banner" role="status"><span class="cheer-emoji">${e(c.emoji || '💪')}</span><div><strong>${e(name(c.from))} t’encourage : ${e(cheerWords[c.emoji] || 'Courage !')}</strong><small>${e(new Date(c.at).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}))}</small></div><button class="icon-button" data-action="cheer-seen" data-id="${e(c.at)}" aria-label="Merci !">${icon('check')}</button></section>`;
 }
 function today() {
   const date = isoDate(),
@@ -472,7 +568,7 @@ function today() {
   const metric = (k, label, unit) => {
     const v = consumed[k],
       g = t?.[k];
-    return `<div class="today-metric metric-${k}">${ring(v, g)}<div><span>${label}</span><strong>${k === 'kcal' ? fmtKcal(v, '?') : fmtG(v, '?')}<small> / ${g ? (k === 'kcal' ? fmtKcal(g) : fmtG(g)) : '—'} ${unit}</small></strong></div></div>`;
+    return `<div class="today-metric metric-${k}">${ring(v, g, {key: k})}<div><span>${label}</span><strong><b ${Number.isFinite(v) ? `data-count="${v}" data-key="${k}" data-fmt="${k === 'kcal' ? 'kcal' : 'g'}"` : ''}>${k === 'kcal' ? fmtKcal(v, '?') : fmtG(v, '?')}</b><small> / ${g ? (k === 'kcal' ? fmtKcal(g) : fmtG(g)) : '—'} ${unit}</small></strong></div></div>`;
   };
   const bars = days
     .map(d => {
@@ -481,14 +577,16 @@ function today() {
     })
     .join('');
   const proteinLeft = t && Number.isFinite(consumed.p) ? Math.ceil(t.p - consumed.p) : null;
-  app.innerHTML = `<section class="page-heading compact-heading today-heading"><span class="eyebrow">${e(now.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}).toUpperCase())}</span><h1>${hello} ${e(name(active))}.</h1></section>
+  app.innerHTML = `<section class="page-heading compact-heading today-heading"><span class="eyebrow">${e(now.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}).toUpperCase())}</span><h1>${hello} ${e(name(active))}.</h1><p class="today-message">${e(dailyMessage({date, hour, eaten, pending, score, series}))}</p></section>
+ ${cheerBanner()}
  ${late.length ? `<section class="reminder" role="status">${icon('bell')}<div><strong>${late.length === 1 ? 'Ton ' + slotWords[late[0].payload.slot] + ' n’est pas encore validé.' : late.length + ' repas attendent ta validation.'}</strong><small>Un geste suffit : valide-les ci-dessous.</small></div></section>` : ''}
  <section class="panel today-hero">
-  <div class="today-score">${ring(score ?? 0, 100, {size: 112, stroke: 10, cls: 'ring-score'})}<div class="today-score-value"><strong>${score ?? '—'}</strong><small>/ 100</small></div></div>
+  <div class="today-score">${ring(score ?? 0, 100, {size: 112, stroke: 10, cls: 'ring-score', key: 'score'})}<div class="today-score-value"><strong ${score !== null ? `data-count="${score}" data-key="score"` : ''}>${score ?? '—'}</strong><small>/ 100</small></div></div>
   <div class="today-summary"><span class="eyebrow">SCORE DU JOUR</span><p>${!t ? 'Complète ton profil pour suivre tes repères.' : !eaten ? (pending ? 'Valide ton premier repas pour lancer ton score.' : 'Prévois un repas pour bien démarrer.') : proteinLeft > 0 ? 'Encore <strong>' + fmt(proteinLeft) + ' g</strong> de protéines pour ta cible.' : 'Cible de protéines atteinte. Bravo !'}</p>
-   ${series ? `<span class="streak">${icon('flame')}${series} jour${series > 1 ? 's' : ''} d’affilée à 80+</span>` : ''}
+   ${series ? `<span class="streak ${series >= 3 ? 'is-hot' : ''}">${icon('flame')}${series} jour${series > 1 ? 's' : ''} d’affilée à 80+</span>` : ''}
    <div class="trend" aria-label="Score des 7 derniers jours">${bars}</div></div>
  </section>
+ ${recapCard(date)}
  <section class="today-metrics">${metric('kcal', 'Énergie', 'kcal')}${metric('p', 'Protéines', 'g')}${metric('c', 'Glucides', 'g')}${metric('f', 'Lipides', 'g')}</section>
  ${projected.kcal != null && t?.kcal && projected.kcal > t.kcal ? `<p class="calorie-notice">${e(calorieNotice(projected.kcal, t.kcal))}</p>` : ''}
  <section class="panel today-meals"><div class="agenda-heading"><h2>Tes repas du jour</h2><button class="text-button" data-action="route" data-route="planner">Planning ${icon('chevron')}</button></div>
@@ -515,8 +613,11 @@ function today() {
        )}${missing.length > 4 ? '…' : ''}</p><button data-action="food-edit" data-id="${e(missing[0].id)}">Compléter ${e(missing[0].name)}</button></section>`
      : ''
  }
+ ${duoCard(date)}
  ${pushCard()}`;
   hydratePhotos(app);
+  animateRings(app);
+  animateNumbers(app);
 }
 function slotOrderIndex(m) {
   return (m.entryType === 'extra' ? 0.5 : 0) + ['breakfast', 'lunch', 'snack', 'dinner'].indexOf(m.slot);
@@ -555,20 +656,18 @@ async function enablePush(slots) {
 async function savePushSubscription(sub, slots) {
   const j = sub.toJSON();
   checked(
-    await db
-      .from('fuel_push_subscriptions')
-      .upsert(
-        {
-          endpoint: j.endpoint,
-          user_id: session.user.id,
-          space_id: CONFIG.space,
-          p256dh: j.keys.p256dh,
-          auth: j.keys.auth,
-          tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris',
-          slots
-        },
-        {onConflict: 'endpoint'}
-      )
+    await db.from('fuel_push_subscriptions').upsert(
+      {
+        endpoint: j.endpoint,
+        user_id: session.user.id,
+        space_id: CONFIG.space,
+        p256dh: j.keys.p256dh,
+        auth: j.keys.auth,
+        tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris',
+        slots
+      },
+      {onConflict: 'endpoint'}
+    )
   );
 }
 async function disablePush(sub) {
@@ -911,7 +1010,12 @@ function cards() {
 }
 
 function pantry() {
-  app.innerHTML = `<section class="page-heading compact-heading"><span class="eyebrow">TON FRIGO, TES POSSIBILITÉS</span><h1>Chez ${e(name(active))}.</h1><p class="muted">Ton stock personnel, indépendant de l’autre cuisine.</p></section><div class="pantry-controls"><div class="segmented"><button data-action="pantry-tab" data-id="available" aria-pressed="${pantryView === 'available'}">Disponibles (${stock.size})</button><button data-action="pantry-tab" data-id="add" aria-pressed="${pantryView === 'add'}">Ajouter</button></div><button class="primary" data-action="route" data-route="ideas">Voir mes idées ${icon('arrow')}</button></div><div class="browse-controls"><label class="search-field"><span>Rechercher un aliment</span><input id="food-search" type="search" value="${e(foodSearch)}" placeholder="Riz, thon, banane…"></label><button data-action="scan" data-id="food">${icon('barcode')}Scanner</button><button data-action="new-food">${icon('plus')}Créer un aliment</button></div><div class="pantry-count"><span id="stock-count"></span><button class="text-button danger" data-action="clear-stock">Vider ce stock</button></div><div id="food-list"></div><div class="panel section"><h3>Des quantités à jour pour tes courses.</h3><p class="muted">Les disponibilités ne diminuent pas automatiquement quand tu cuisines. Vérifie les quantités avant tes courses.</p><button data-action="inventory">Vérifier mon stock</button><button data-action="food-editor">Gérer calories et mesures</button></div>`;
+  app.innerHTML = `<section class="page-heading compact-heading split-heading"><div><span class="eyebrow">TON FRIGO, TES POSSIBILITÉS</span><h1>Chez ${e(name(active))}.</h1><p class="muted">Ton stock personnel, indépendant de l’autre cuisine.</p></div>${moreMenu(
+    [
+      ['inventory', 'check', 'Mettre à jour les quantités'],
+      ['food-editor', 'scale', 'Gérer calories et mesures']
+    ]
+  )}</section><div class="pantry-controls"><div class="segmented"><button data-action="pantry-tab" data-id="available" aria-pressed="${pantryView === 'available'}">Disponibles (${stock.size})</button><button data-action="pantry-tab" data-id="add" aria-pressed="${pantryView === 'add'}">Ajouter</button></div><button class="primary" data-action="route" data-route="ideas">Voir mes idées ${icon('arrow')}</button></div><div class="browse-controls"><label class="search-field"><span>Rechercher un aliment</span><input id="food-search" type="search" value="${e(foodSearch)}" placeholder="Riz, thon, banane…"></label><button data-action="scan" data-id="food">${icon('barcode')}Scanner</button><button data-action="new-food">${icon('plus')}Créer un aliment</button></div><div class="pantry-count"><span id="stock-count"></span><button class="text-button danger" data-action="clear-stock">Vider ce stock</button></div><div id="food-list"></div>`;
   foodList();
 }
 
@@ -1011,34 +1115,87 @@ function profileEditor() {
 }
 
 // ——— Scan de code-barres ———
-let stopScan = null;
+let scanner = null,
+  scanHint = null;
 function stopCamera() {
-  if (stopScan) {
-    stopScan();
-    stopScan = null;
+  clearTimeout(scanHint);
+  if (scanner) {
+    scanner.stop();
+    scanner = null;
   }
 }
 function scanScreen(target, mealId = '') {
   open(
-    `<span class="eyebrow">SCANNER UN PRODUIT</span><h2>Vise le code-barres.</h2><div class="scan-frame"><video id="scan-video" muted playsinline></video><span class="scan-line" aria-hidden="true"></span></div><p id="scan-status" class="muted" role="status">Autorise l’accès à la caméra pour scanner.</p><form id="scan-form" data-target="${e(target)}" data-meal="${e(mealId)}"><label>Ou saisis les chiffres sous le code-barres<input name="code" inputmode="numeric" autocomplete="off" maxlength="13" placeholder="13 chiffres" required></label><button class="secondary">${icon('barcode')}Rechercher ce code</button></form><p class="muted footnote">Fiches produits : Open Food Facts, base collaborative et gratuite. Vérifie toujours les valeurs avec l’étiquette.</p>`
+    `<span class="eyebrow">SCANNER UN PRODUIT</span><h2>Vise le code-barres.</h2><div class="scan-frame"><video id="scan-video" muted playsinline></video><div class="scan-window" aria-hidden="true"><span class="scan-line"></span></div><div class="scan-tools" id="scan-tools"></div></div><p id="scan-status" class="muted" role="status">Autorise l’accès à la caméra pour scanner.</p><label class="photo-scan secondary-button" id="photo-scan">${icon('camera')}<span>Prendre une photo du code</span><input type="file" accept="image/*" capture="environment" id="scan-photo"></label><p class="muted scan-tip">Astuce : tiens le téléphone à 20–30 cm, le code bien à plat et éclairé. Touche l’image pour refaire la mise au point.</p><form id="scan-form" data-target="${e(target)}" data-meal="${e(mealId)}"><label>Ou saisis les chiffres sous le code-barres<input name="code" inputmode="numeric" autocomplete="off" maxlength="13" placeholder="13 chiffres" required></label><button class="secondary">${icon('barcode')}Rechercher ce code</button></form><p class="muted footnote">Fiches produits : Open Food Facts, base collaborative et gratuite. Vérifie toujours les valeurs avec l’étiquette.</p>`
   );
-  const video = $('#scan-video');
-  startScan(video, code => handleBarcode(code, target, mealId).catch(fail))
-    .then(stop => {
-      if (!video.isConnected) {
-        stop();
+  const video = $('#scan-video'),
+    status = $('#scan-status');
+  $('#scan-photo').addEventListener('change', async ev => {
+    const file = ev.target.files?.[0];
+    ev.target.value = '';
+    if (!file) return;
+    status.textContent = 'Lecture de la photo…';
+    try {
+      const code = await readBarcodeImage(file);
+      if (!code) {
+        status.textContent = 'Aucun code lisible sur cette photo. Rapproche-toi un peu, ou saisis les chiffres.';
         return;
       }
-      stopScan = stop;
-      $('#scan-status').textContent = 'Recherche d’un code-barres…';
+      haptic(30);
+      await handleBarcode(code, target, mealId);
+    } catch (err) {
+      fail(err);
+    }
+  });
+  video.parentElement.addEventListener('click', ev => {
+    if (!scanner || ev.target.closest('button')) return;
+    const r = video.getBoundingClientRect(),
+      x = (ev.clientX - r.left) / r.width,
+      y = (ev.clientY - r.top) / r.height;
+    const dot = document.createElement('span');
+    dot.className = 'focus-dot';
+    dot.style.left = x * 100 + '%';
+    dot.style.top = y * 100 + '%';
+    video.parentElement.append(dot);
+    setTimeout(() => dot.remove(), 900);
+    scanner.focusAt(x, y);
+  });
+  startScan(video, code => handleBarcode(code, target, mealId).catch(fail))
+    .then(ctrl => {
+      if (!video.isConnected) {
+        ctrl.stop();
+        return;
+      }
+      scanner = ctrl;
+      status.textContent = 'Recherche d’un code-barres…';
+      renderScanTools();
+      // Si rien n’est lu après quelques secondes, on met en avant la photo, plus nette de près.
+      scanHint = setTimeout(() => {
+        if (!scanner || !video.isConnected) return;
+        status.textContent =
+          'Ça ne capte pas ? Prends plutôt une photo : l’appareil photo fait mieux la mise au point.';
+        $('#photo-scan')?.classList.add('nudge');
+      }, 9000);
     })
     .catch(err => {
       if (!video.isConnected) return;
       video.closest('.scan-frame').hidden = true;
-      $('#scan-status').textContent =
+      $('.scan-tip')?.remove();
+      status.textContent =
         (err?.name === 'NotAllowedError' ? 'Accès à la caméra refusé.' : 'Caméra indisponible.') +
-        ' Tu peux saisir le code à la main.';
+        ' Prends une photo du code ou saisis les chiffres.';
     });
+}
+function renderScanTools() {
+  const box = $('#scan-tools');
+  if (!box || !scanner) return;
+  box.innerHTML =
+    (scanner.zoomLevels.length > 1
+      ? `<div class="zoom-switch" role="group" aria-label="Zoom">${scanner.zoomLevels.map(z => `<button type="button" data-action="scan-zoom" data-id="${z}" aria-pressed="${Math.abs(z - scanner.zoom) < 0.05}">${fmt(z, z % 1 ? 1 : 0)}×</button>`).join('')}</div>`
+      : '') +
+    (scanner.hasTorch
+      ? `<button type="button" class="torch" data-action="scan-torch" aria-pressed="false" aria-label="Lampe">${icon('flash')}</button>`
+      : '');
 }
 async function handleBarcode(code, target, mealId) {
   if (!validBarcode(code)) throw Error('Code-barres invalide : vérifie les chiffres (8 ou 13).');
@@ -1938,11 +2095,18 @@ document.addEventListener('click', async ev => {
       return;
     }
     if (await actionV4(a, b)) return;
-    if (a === 'close') close();
+    if (a === 'close') closeSheet();
     else if (a === 'route') {
+      const from = route;
       route = b.dataset.route;
-      render();
-      window.scrollTo({top: 0});
+      haptic(8);
+      navigate(
+        () => {
+          render();
+          window.scrollTo({top: 0});
+        },
+        navOrder(route) < navOrder(from) ? 'back' : 'forward'
+      );
     } else if (a === 'refresh') {
       await reload();
       render();
@@ -1979,6 +2143,10 @@ document.addEventListener('click', async ev => {
     } else if (a === 'filters') filtersSheet();
     else if (a === 'food-edit') foodEditor(id);
     else if (a === 'scan') scanScreen(id, b.dataset.meal || '');
+    else if (a === 'scan-zoom') {
+      await scanner?.setZoom(Number(id));
+      renderScanTools();
+    } else if (a === 'scan-torch') b.setAttribute('aria-pressed', String(await scanner?.toggleTorch()));
     else if (a === 'more-recipes') {
       visibleLimit += 24;
       cards();
@@ -2079,6 +2247,15 @@ document.addEventListener('click', async ev => {
       const m = row('meal', id),
         p = m.payload,
         consuming = p.status !== 'consumed';
+      const scoreOf = () => {
+        const {consumed, eaten} = dayTotals(list('meal'), p.profile, p.date);
+        return eaten ? dayScore(consumed, dayGoals(p.profile, p.date)) : null;
+      };
+      const before = scoreOf();
+      if (consuming) {
+        haptic(18);
+        burst(b);
+      }
       const hits = await commitMeals(
         [{kind: 'meal', key: id, expectedRev: m.rev, payload: {...p, status: consuming ? 'consumed' : 'planned'}}],
         consuming
@@ -2095,6 +2272,14 @@ document.addEventListener('click', async ev => {
         if (consuming) next.closest('[data-swipe]')?.classList.add('just-consumed');
       }
       announceMilestone(hits, p.date);
+      const after = scoreOf();
+      if (consuming && !hits?.length && after >= 80 && (before === null || before < 80)) {
+        const {scores} = pastScores(p.date),
+          series = streak(scores, p.date);
+        haptic([20, 60, 30]);
+        sprinkle();
+        cheerPill(`Journée à ${after}/100 !` + (series > 1 ? ` ${series} jours d’affilée 🔥` : ' Bravo 🎉'));
+      }
       if (consuming) offerDeduction(id);
     } else if (a === 'meal-delete') {
       const old = payload('meal', id);
@@ -2587,6 +2772,80 @@ async function applyDeduction() {
   $('#toast').style.display = 'none';
   toast('Stock mis à jour chez ' + name(job.owner) + '.');
 }
+// Les menus « ⋯ » se ferment dès qu’on choisit une action ou qu’on touche ailleurs.
+document.addEventListener(
+  'click',
+  ev => {
+    document.querySelectorAll('details.more-menu[open]').forEach(menu => {
+      if (!menu.contains(ev.target) || ev.target.closest('.menu-panel [data-action]')) menu.open = false;
+    });
+  },
+  true
+);
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape') document.querySelectorAll('details.more-menu[open]').forEach(menu => (menu.open = false));
+});
+// En-tête flouté dès qu’on fait défiler.
+addEventListener('scroll', () => document.body.classList.toggle('is-scrolled', scrollY > 8), {passive: true});
+// Fiches du bas : on les ferme en les tirant vers le bas, comme une app native.
+let sheetDrag = null;
+const sheetMode = () => matchMedia('(max-width: 650px)').matches;
+modal.addEventListener(
+  'touchstart',
+  ev => {
+    if (!sheetMode() || ev.touches.length !== 1 || modal.scrollTop > 0) return;
+    if (ev.target.closest('input,select,textarea,video,.scan-frame,.idea-scroll,.chip-scroll,[data-swipe]')) return;
+    sheetDrag = {y: ev.touches[0].clientY, x: ev.touches[0].clientX, dy: 0, t: Date.now(), active: false};
+  },
+  {passive: true}
+);
+modal.addEventListener(
+  'touchmove',
+  ev => {
+    if (!sheetDrag) return;
+    const dy = ev.touches[0].clientY - sheetDrag.y,
+      dx = ev.touches[0].clientX - sheetDrag.x;
+    if (!sheetDrag.active) {
+      if (dy < 6 || Math.abs(dx) > dy || modal.scrollTop > 0) {
+        if (dy < -4 || Math.abs(dx) > 10) sheetDrag = null;
+        return;
+      }
+      sheetDrag.active = true;
+      modal.classList.add('is-dragging');
+    }
+    ev.preventDefault();
+    sheetDrag.dy = Math.max(0, dy);
+    modal.style.transform = `translateY(${sheetDrag.dy}px)`;
+  },
+  {passive: false}
+);
+function endSheetDrag() {
+  if (!sheetDrag) return;
+  const {dy, t, active} = sheetDrag;
+  sheetDrag = null;
+  if (!active) return;
+  modal.classList.remove('is-dragging');
+  const fast = dy / Math.max(1, Date.now() - t) > 0.6;
+  if (dy > 130 || (fast && dy > 40)) {
+    haptic(10);
+    modal.style.transform = '';
+    closeSheet();
+  } else modal.style.transform = '';
+}
+modal.addEventListener('touchend', endSheetDrag);
+modal.addEventListener('touchcancel', endSheetDrag);
+function closeSheet() {
+  if (!modal.open) return;
+  if (calm()) return close();
+  const gen = sheetGen;
+  modal.classList.add('is-closing');
+  setTimeout(() => {
+    // Une autre fiche a été ouverte entre-temps : on la laisse tranquille.
+    if (gen !== sheetGen) return;
+    modal.classList.remove('is-closing');
+    if (modal.open) close();
+  }, 220);
+}
 // Faire glisser un repas vers la droite le valide.
 let swipe = null;
 document.addEventListener('pointerdown', ev => {
@@ -2794,6 +3053,30 @@ async function actionV4(a, b) {
       localStorage.setItem('fuel-push-card', '1');
     } catch {}
     $('#push-card')?.remove();
+  } else if (a === 'cheer') {
+    const me = session.user.id,
+      other = partnerOf(me);
+    if (!other) return;
+    haptic([10, 40, 18]);
+    burst(b, {count: 10});
+    await save('cheer', other, {from: me, to: other, emoji: id, at: new Date().toISOString()});
+    render();
+    toast('Encouragement envoyé à ' + name(other) + ' ' + id);
+  } else if (a === 'cheer-seen') {
+    try {
+      localStorage.setItem('fuel-cheer-seen', id);
+    } catch {}
+    haptic(10);
+    const banner = b.closest('.cheer-banner');
+    banner?.classList.add('is-leaving');
+    setTimeout(() => banner?.remove(), 260);
+  } else if (a === 'recap-dismiss') {
+    try {
+      localStorage.setItem('fuel-recap', id);
+    } catch {}
+    const card = $('#recap-card');
+    card?.classList.add('is-leaving');
+    setTimeout(() => card?.remove(), 260);
   } else if (a === 'theme') {
     try {
       localStorage.setItem('fuel-theme', id);

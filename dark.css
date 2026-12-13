@@ -211,6 +211,44 @@
 :root[data-theme=dark] .streak{background:#271b13;color:#a55427}
 :root[data-theme=dark] .trend-bar i{background:#39492b}
 :root[data-theme=dark] .scan-frame{background:#d6e8e2}
+:root[data-theme=dark]{--shadow-1:0 1px 2px #b6dcd30a,0 3px 10px #b6dcd308;--shadow-2:0 2px 4px #b6dcd30c,0 12px 30px #b6dcd312;--shadow-3:0 8px 16px #b6dcd314,0 28px 70px #b6dcd322;--tonal:#26301a;--tonal-ink:#9fcdbb;--primary-top:#98cdbd;--primary-bottom:#b6dcd3;--accent-top:#f08a5d;--accent-bottom:#d9683b}
+@media(hover:hover){:root[data-theme=dark] button.primary:not(:disabled):hover{background:linear-gradient(180deg,#8cc8b6,#abd7cc)}
+:root[data-theme=dark] button.secondary:not(:disabled):hover{background:#2d3820}}
+:root[data-theme=dark] .chip.active{color:#121212!important}
+:root[data-theme=dark] .push-slots label.chip:has(input:checked){color:#121212}
+:root[data-theme=dark] .panel{border-color:#2b2e20}
+:root[data-theme=dark] .idea-card{border-color:#2b2e20}
+:root[data-theme=dark] body.is-scrolled[data-auth=yes] header{background:#222013cc}
+@media(max-width:650px){:root[data-theme=dark] dialog::before{background:#3c4730}}
+:root[data-theme=dark] .sk{background:linear-gradient(100deg,#292d1e 30%,#202314 50%,#292d1e 70%) 0 0/300% 100%}
+:root[data-theme=dark] .today-hero{background:radial-gradient(120% 140% at 0% 0%,#221910 0%,var(--surface) 55%);border-color:#372b1a}
+:root[data-theme=dark] .today-metric{border-color:#2b2e20}
+:root[data-theme=dark] .streak.is-hot{background:linear-gradient(90deg,#302217,#3d2a1d)}
+:root[data-theme=dark] .today-meal.is-done .today-meal-copy strong{text-decoration-color:#7eab9066}
+:root[data-theme=dark] .today-meal .consume-button.is-consumed{background:linear-gradient(180deg,#6c9f80,#80b295);color:#121212}
+:root[data-theme=dark] [data-swipe].swipe-ready{background:#293d1d}
+:root[data-theme=dark] .cheer-pill{color:#121212}
+:root[data-theme=dark] .recap-card{background:linear-gradient(135deg,#b6dcd3,#9ed0c2);color:#1f2614}
+:root[data-theme=dark] .recap-card::after{background:radial-gradient(#e7794b55,transparent 70%)}
+:root[data-theme=dark] .recap-card .eyebrow{color:#375240}
+:root[data-theme=dark] .recap-card h2{color:#121212}
+:root[data-theme=dark] .recap-card .close{background:#12121218;color:#121212}
+:root[data-theme=dark] .recap-grid>div{background:#12121212;border:1px solid #12121214}
+:root[data-theme=dark] .recap-grid strong{color:#121212}
+:root[data-theme=dark] .recap-grid strong small{color:#375240}
+:root[data-theme=dark] .recap-grid>div>small{color:#375240}
+:root[data-theme=dark] .recap-best{color:#213126}
+:root[data-theme=dark] .recap-best .icon{color:#ffc268}
+:root[data-theme=dark] .duo-avatar{background:linear-gradient(135deg,#4c3224,#e7794b);color:#121212}
+:root[data-theme=dark] .cheer-banner{background:linear-gradient(90deg,#271b13,#231b11);border:1px solid #432e20}
+:root[data-theme=dark] .scan-window::before{border:3px solid #121212}
+:root[data-theme=dark] .zoom-switch{background:#d9eae3a6}
+:root[data-theme=dark] .zoom-switch button{color:#121212}
+:root[data-theme=dark] .zoom-switch button[aria-pressed=true]{background:#121212;color:#d9eae3}
+:root[data-theme=dark] .torch{background:#d9eae3a6;color:#121212}
+:root[data-theme=dark] .torch[aria-pressed=true]{background:#ffd56b;color:#e3dac5}
+:root[data-theme=dark] .focus-dot{border:2px solid #ffd56b}
+:root[data-theme=dark] .photo-scan.nudge{color:#121212}
 /* ——— Retouches manuelles du thème sombre ——— */
 :root[data-theme=dark]{color-scheme:dark;--bg:#0f1714;--surface:#16211d;--white:#1b2823;--ink:#e3ece6;--muted:#93a39a;--line:#26352f;--soft:#1f2d28;--sage:#243630;--track:#26352f;--chip-active:#24372f;--menu:#1b2823;--shadow:0 8px 32px #0006;--shadow-raised:0 18px 50px #0008}
 :root[data-theme=dark] body{background:var(--bg);color:var(--ink)}
@@ -228,3 +266,28 @@
 :root[data-theme=dark] img{filter:brightness(.92)}
 :root[data-theme=dark] body[data-auth=yes] header{background:#0f1714e8;border-bottom-color:#22302b}
 :root[data-theme=dark] #toast{background:#e3ece6;color:#0f1714}
+/* 7.1 : boutons, puces, cartes de récompense. */
+:root[data-theme=dark]{--tonal:#22352d;--tonal-ink:#cfe3d6;--primary-top:#33765f;--primary-bottom:#25584a;--accent-top:#e8835a;--accent-bottom:#c9643a;--shadow-1:0 1px 2px #0005,0 3px 10px #0003;--shadow-2:0 2px 4px #0006,0 12px 30px #0005}
+:root[data-theme=dark] button.primary,:root[data-theme=dark] .nav-link.active{background:linear-gradient(180deg,var(--primary-top),var(--primary-bottom))!important}
+:root[data-theme=dark] button.secondary,:root[data-theme=dark] .secondary-button{background:var(--tonal);color:var(--tonal-ink);border-color:transparent}
+:root[data-theme=dark] .chip.active,:root[data-theme=dark] .push-slots label.chip:has(input:checked){background:#2c6a57!important;border-color:#2c6a57!important;color:#fff!important}
+:root[data-theme=dark] .today-hero{background:radial-gradient(120% 140% at 0% 0%,#2a2119 0%,var(--surface) 55%);border-color:#2a3530}
+:root[data-theme=dark] .today-meal .consume-button{background:var(--tonal);color:var(--tonal-ink)}
+:root[data-theme=dark] .today-meal .consume-button.is-consumed{background:linear-gradient(180deg,#4f8a68,#3d7257);color:#fff}
+:root[data-theme=dark] .today-meal.just-consumed{animation-name:meal-glow-dark}
+@keyframes meal-glow-dark{0%,25%{background:#24402f}100%{background:transparent}}
+:root[data-theme=dark] .recap-card{background:linear-gradient(135deg,#1d4a3e,#2a6252);color:#f3f6ee}
+:root[data-theme=dark] .recap-card h2,:root[data-theme=dark] .recap-grid strong{color:#fff}
+:root[data-theme=dark] .recap-card .eyebrow,:root[data-theme=dark] .recap-grid small{color:#b9d0c1}
+:root[data-theme=dark] .recap-grid>div{background:#ffffff12;border-color:#ffffff14}
+:root[data-theme=dark] .cheer-banner{background:linear-gradient(90deg,#3a2418,#2c2017);border-color:#5a3522}
+:root[data-theme=dark] .streak.is-hot{background:linear-gradient(90deg,#4a2a19,#5a321c)}
+:root[data-theme=dark] .sk{background:linear-gradient(100deg,#1a2622 30%,#24332d 50%,#1a2622 70%) 0 0/300% 100%}
+:root[data-theme=dark] body.is-scrolled[data-auth=yes] header{background:#0f1714cc}
+:root[data-theme=dark] .cheer-pill{color:#fff}
+:root[data-theme=dark] .chip.active::before{background:#fff}
+:root[data-theme=dark] [data-swipe].swipe-ready{background:#24402f}
+:root[data-theme=dark] .recap-card small,:root[data-theme=dark] .recap-card .eyebrow{color:#b9d0c1!important}
+:root[data-theme=dark] .recap-best{color:#dfe9e2!important}
+:root[data-theme=dark] .recap-best strong{color:#fff!important}
+:root[data-theme=dark] .recap-card .close{background:#ffffff18!important;color:#fff!important;border-color:transparent!important}

@@ -28,7 +28,11 @@ export const iconPaths = {
   chevron: '<path d="m9 6 6 6-6 6"/>',
   minus: '<path d="M5 12h14"/>',
   scale: '<path d="M5 5h14a2 2 0 0 1 2 2v12H3V7a2 2 0 0 1 2-2Z"/><path d="M8 9a5 5 0 0 1 8 0m-4 3 2-3"/>',
-  dish: '<path d="M3 15h18M5 15a7 7 0 0 1 14 0M12 5v3M3 19h18"/>'
+  dish: '<path d="M3 15h18M5 15a7 7 0 0 1 14 0M12 5v3M3 19h18"/>',
+  flash: '<path d="M13 2 4 14h7l-1 8 9-12h-7Z"/>',
+  hand: '<path d="M7 11V6a1.5 1.5 0 0 1 3 0v4m0-1V4.5a1.5 1.5 0 0 1 3 0V10m0-4a1.5 1.5 0 0 1 3 0v5m0-2a1.5 1.5 0 0 1 3 0v4a8 8 0 0 1-8 8h-1a6 6 0 0 1-5-3l-2.6-4.4a1.5 1.5 0 0 1 2.6-1.6L7 15"/>',
+  party:
+    '<path d="m3 21 4.5-12L15 16.5Z"/><path d="M14 3v2M19 5l-1.5 1.5M21 10h-2M11 6c1 1 1 2 0 3M15 10c1-1 2-1 3 0"/>'
 };
 export const icon = (id, cls = '') =>
   `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[id] || iconPaths.spark}</svg>`;

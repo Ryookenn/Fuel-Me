@@ -9,8 +9,8 @@
 <link rel="preload" href="./fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="./vendor/supabase.js"><title>Fuel me</title>
 </head><body>
-<header><a href="#" class="brand" data-action="route" data-route="pantry" aria-label="Fuel me, accueil">Fuel me<span>●</span></a><span id="page-context"></span><div id="account"></div></header>
-<main id="app"><p>Chargement…</p></main><nav id="nav" aria-label="Navigation principale"></nav>
+<header><a href="#" class="brand" data-action="route" data-route="today" aria-label="Fuel me, accueil">Fuel me<span>●</span></a><span id="page-context"></span><div id="account"></div></header>
+<main id="app"><div class="skeleton" aria-label="Chargement…" role="status"><i class="sk sk-line sk-short"></i><i class="sk sk-title"></i><i class="sk sk-hero"></i><div class="sk-row"><i class="sk sk-tile"></i><i class="sk sk-tile"></i><i class="sk sk-tile"></i><i class="sk sk-tile"></i></div><i class="sk sk-block"></i></div></main><nav id="nav" aria-label="Navigation principale"></nav>
 <dialog id="modal"></dialog><div id="toast" role="status" aria-live="polite"></div>
 <dialog id="celebration" aria-labelledby="victory-title"></dialog>
 <script>(function(){var t="auto";try{t=localStorage.getItem("fuel-theme")||"auto";}catch(e){}var d=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";})();</script>
