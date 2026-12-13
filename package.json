@@ -1,0 +1,9 @@
+{
+  "name": "fuel-me",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.mjs",
+    "dark": "python3 tools/build-dark.py"
+  }
+}

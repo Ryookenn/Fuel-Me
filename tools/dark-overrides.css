@@ -1,0 +1,17 @@
+/* ——— Retouches manuelles du thème sombre ——— */
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1714;--surface:#16211d;--white:#1b2823;--ink:#e3ece6;--muted:#93a39a;--line:#26352f;--soft:#1f2d28;--sage:#243630;--track:#26352f;--chip-active:#24372f;--menu:#1b2823;--shadow:0 8px 32px #0006;--shadow-raised:0 18px 50px #0008}
+:root[data-theme=dark] body{background:var(--bg);color:var(--ink)}
+:root[data-theme=dark] button.primary,:root[data-theme=dark] .nav-link.active,:root[data-theme=dark] .day-strip [aria-pressed=true]{background:#2c6a57!important;border-color:#2c6a57!important;color:#fff!important}
+:root[data-theme=dark] button.primary:hover{background:#357a64!important}
+:root[data-theme=dark] input,:root[data-theme=dark] select,:root[data-theme=dark] textarea{background:#131d19;color:var(--ink);border-color:#2b3b35}
+:root[data-theme=dark] input::placeholder{color:#6f8078}
+:root[data-theme=dark] dialog{background:var(--bg);border-color:#22302b}
+:root[data-theme=dark] dialog::backdrop{background:#000a}
+:root[data-theme=dark] .reminder,:root[data-theme=dark] .streak{background:#3a2418;border-color:#5a3522;color:#f3b48f}
+:root[data-theme=dark] .notice{background:#2c2017;border-color:#45301f;color:#e9c09f}
+:root[data-theme=dark] .trend-bar i{background:#35503f}
+:root[data-theme=dark] .trend-bar.is-today i{background:var(--orange)}
+:root[data-theme=dark] [data-swipe].swipe-ready{background:#24402f}
+:root[data-theme=dark] img{filter:brightness(.92)}
+:root[data-theme=dark] body[data-auth=yes] header{background:#0f1714e8;border-bottom-color:#22302b}
+:root[data-theme=dark] #toast{background:#e3ece6;color:#0f1714}

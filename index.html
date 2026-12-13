@@ -2,15 +2,17 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#173e35"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#173e35" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#101a17" media="(prefers-color-scheme: dark)"><meta name="color-scheme" content="light dark"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fuel me"><meta name="description" content="Tes ingrédients. Tes envies. Ton énergie.">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-180.png">
-<link rel="icon" href="./icon-192.png"><link rel="stylesheet" href="./style.css?v=6.5">
-<meta name="fuel-version" content="6.5"><title>Fuel me</title>
+<link rel="icon" href="./icon-192.png"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./dark.css">
+<link rel="preload" href="./fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="./vendor/supabase.js"><title>Fuel me</title>
 </head><body>
 <header><a href="#" class="brand" data-action="route" data-route="pantry" aria-label="Fuel me, accueil">Fuel me<span>●</span></a><span id="page-context"></span><div id="account"></div></header>
 <main id="app"><p>Chargement…</p></main><nav id="nav" aria-label="Navigation principale"></nav>
 <dialog id="modal"></dialog><div id="toast" role="status" aria-live="polite"></div>
 <dialog id="celebration" aria-labelledby="victory-title"></dialog>
-<script type="module" src="./app.js?v=6.5"></script>
+<script>(function(){var t="auto";try{t=localStorage.getItem("fuel-theme")||"auto";}catch(e){}var d=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";})();</script>
+<script type="module" src="./app.js"></script>
 </body></html>

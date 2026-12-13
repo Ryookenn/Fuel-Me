@@ -1,7 +1,9 @@
 import {formatQuantity, isoDate, weekDates} from './engine.js';
 
 export function decimal(value) {
-  const clean = String(value ?? '').trim().replace(',', '.');
+  const clean = String(value ?? '')
+    .trim()
+    .replace(',', '.');
   return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(clean) ? Number(clean) : NaN;
 }
 
@@ -21,7 +23,8 @@ export function splitBatch(lines, servings) {
 
 export function periodBounds(day, period) {
   const date = new Date(day + 'T12:00:00');
-  const y = date.getFullYear(), m = date.getMonth();
+  const y = date.getFullYear(),
+    m = date.getMonth();
   if (period === 'week') {
     const dates = weekDates(day);
     return [dates[0], dates[6]];
@@ -38,7 +41,8 @@ function addNutrients(total, values) {
 }
 
 export function consumptionReport(meals, profileId, from, to) {
-  const totals = emptyTotals(), days = new Map();
+  const totals = emptyTotals(),
+    days = new Map();
   let count = 0;
   for (const {payload: meal} of meals) {
     if (meal.profile !== profileId || meal.status !== 'consumed' || meal.date < from || meal.date > to) continue;
@@ -50,5 +54,10 @@ export function consumptionReport(meals, profileId, from, to) {
   return {totals, days, count};
 }
 
-export const normalizeSearch = text => String(text).toLocaleLowerCase('fr').normalize('NFD')
-  .replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').trim();
+export const normalizeSearch = text =>
+  String(text)
+    .toLocaleLowerCase('fr')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/œ/g, 'oe')
+    .trim();
