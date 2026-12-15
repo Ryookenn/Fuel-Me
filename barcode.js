@@ -65,14 +65,17 @@ async function openCamera() {
 
 // Démarre la caméra arrière et appelle onCode au premier code valide.
 // Renvoie un contrôleur : arrêt, zoom, lampe et mise au point au toucher quand l’appareil les propose.
-export async function startScan(video, onCode) {
+// Avec continuous, la caméra reste ouverte : chaque nouveau code est signalé (un même code est ignoré 2,5 s).
+export async function startScan(video, onCode, {continuous = false} = {}) {
   if (!navigator.mediaDevices?.getUserMedia) throw Error('La caméra n’est pas disponible sur cet appareil.');
   const stream = await openCamera();
   const track = stream.getVideoTracks()[0];
   let stopped = false,
     timer = null,
     turn = 0,
-    torch = false;
+    torch = false,
+    last = '',
+    lastAt = 0;
   const stop = () => {
     stopped = true;
     clearTimeout(timer);
@@ -111,6 +114,16 @@ export async function startScan(video, onCode) {
               ? video
               : crop(video, vw, vh, {ratio: 1, max: 1280, rotate: true});
         const hit = await readCodes(source);
+        if (hit && !stopped && continuous) {
+          if (hit !== last || Date.now() - lastAt > 2500) {
+            last = hit;
+            lastAt = Date.now();
+            navigator.vibrate?.(30);
+            onCode(hit);
+          }
+          timer = setTimeout(tick, 600);
+          return;
+        }
         if (hit && !stopped) {
           navigator.vibrate?.(30);
           stop();
@@ -214,6 +227,7 @@ export function toFood(product, code) {
     kcal: kcal === null ? null : Math.round(kcal),
     unit: serving ? 'portion' : pack ? 'paquet' : 'portion',
     grams: clean(serving || pack || 100),
+    ...(pack ? {packG: clean(pack)} : {}),
     source: `Open Food Facts · ${code}`,
     barcode: code,
     complete: [values.p, values.c, values.f, kcal].every(v => v !== null)

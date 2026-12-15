@@ -1,7 +1,7 @@
 // Fuel me — service worker.
 // Seul endroit où la version est écrite : changer VERSION suffit à publier une mise à jour.
 // Ne met en cache que le code public et les illustrations. Aucune réponse Supabase ni photo privée.
-const VERSION = '7.1.1';
+const VERSION = '7.2.0';
 const SHELL = `fuel-shell-${VERSION}`;
 const IMAGES = 'fuel-images-v1';
 const FILES = [
@@ -14,6 +14,7 @@ const FILES = [
   './format.js',
   './today.js',
   './delight.js',
+  './pantry-logic.js',
   './barcode.js',
   './engine.js',
   './planner-tools.js',

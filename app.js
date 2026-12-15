@@ -5,7 +5,18 @@ import {icon} from './icons.js';
 import {startScan, readBarcodeImage, validBarcode, lookupBarcode} from './barcode.js';
 import {fmt, fmtG, fmtKcal} from './format.js';
 import {haptic, burst, sprinkle, animateNumbers, animateRings, dailyMessage, weekRecap, calm} from './delight.js';
-import {slotNow, overdueMeals, streak, lastDays, stockDeductions, momentIdeas} from './today.js';
+import {slotNow, overdueMeals, streak, lastDays, momentIdeas} from './today.js';
+import {
+  daysUntil,
+  measureG,
+  stockState,
+  applyDelta,
+  deductionFor,
+  mealStockMove,
+  restockIds,
+  shoppingList,
+  recipesUsing
+} from './pantry-logic.js';
 import {decimal, bothUnits, splitBatch, periodBounds, consumptionReport, normalizeSearch} from './portions-journal.js';
 import {CONFIG} from './config.js';
 import {FOODS, RECIPES} from './data.js';
@@ -70,8 +81,7 @@ const signedPhotos = new Map();
 let pantryView = 'available',
   undoTask = null,
   writeState = 'À jour',
-  unitModes = {},
-  grocery = null;
+  unitModes = {};
 let recipeKind = 'all',
   proteinFilter = 'all',
   sortOrder = 'default',
@@ -378,6 +388,10 @@ function close() {
 modal.addEventListener('close', () => {
   stopCamera();
   if (modal.open) return;
+  if (restockLog.length && route === 'pantry') {
+    restockLog = [];
+    pantry();
+  }
   editing = false;
   detail = null;
   lastFocus?.focus?.();
@@ -573,6 +587,33 @@ function cheerBanner() {
   } catch {}
   return `<section class="cheer-banner" role="status"><span class="cheer-emoji">${e(c.emoji || '💪')}</span><div><strong>${e(name(c.from))} t’encourage : ${e(cheerWords[c.emoji] || 'Courage !')}</strong><small>${e(new Date(c.at).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}))}</small></div><button class="icon-button" data-action="cheer-seen" data-id="${e(c.at)}" aria-label="Merci !">${icon('check')}</button></section>`;
 }
+// Aliments à finir vite (péremption dans 2 jours ou moins) et recettes qui les utilisent.
+function expiringFoods(owner = active) {
+  const today = isoDate();
+  return foods
+    .filter(isIngredient)
+    .map(f => ({f, s: stockState(f, owner === active ? pantryItem(f.id) : stockItem(owner, f.id), today)}))
+    .filter(x => x.s.expiring)
+    .sort((a, b) => a.s.daysLeft - b.s.daysLeft);
+}
+function antiWasteCard() {
+  const soon = expiringFoods();
+  if (!soon.length) return '';
+  const ids = new Set(soon.map(x => x.f.id));
+  const rs = recipes
+    .filter(r => feasible(r, stock) && r.lines.some(l => ids.has(l.id)))
+    .sort((a, b) => b.lines.filter(l => ids.has(l.id)).length - a.lines.filter(l => ids.has(l.id)).length)
+    .slice(0, 3);
+  return `<section class="panel antiwaste-card"><div class="antiwaste-head">${icon('leaf')}<div><span class="eyebrow">À FINIR BIENTÔT</span><p>${soon
+    .slice(0, 4)
+    .map(
+      x =>
+        `<button class="text-link" data-action="food-sheet" data-id="${e(x.f.id)}">${e(x.f.name)}</button> <small>(${e(expiryLabel(x.s.daysLeft).toLowerCase())})</small>`
+    )
+    .join(
+      ', '
+    )}</p></div></div>${rs.length ? `<div class="antiwaste-ideas">${rs.map(r => `<button class="idea-line" data-action="detail" data-id="${e(r.id)}"><span>${e(r.name)}</span>${icon('chevron')}</button>`).join('')}</div>` : ''}</section>`;
+}
 function today() {
   const date = isoDate(),
     now = new Date(),
@@ -626,6 +667,7 @@ function today() {
   ${mine.length ? mine.map(todayMeal).join('') + '<p class="swipe-hint">Astuce : fais glisser un repas vers la droite pour le valider.</p>' : `<p class="muted">Rien de prévu aujourd’hui.</p>`}
   <div class="today-actions"><button class="primary" data-action="catalog">${icon('plus')}Ajouter un plat</button><button class="secondary" data-action="extra">${icon('plus')}Un à-côté</button></div>
  </section>
+ ${antiWasteCard()}
  ${
    ideasNow.length
      ? `<section class="today-ideas"><div class="agenda-heading"><h2>Idées pour ton ${slotWords[current]}</h2><button class="text-button" data-action="route" data-route="ideas">Toutes ${icon('chevron')}</button></div><div class="idea-scroll">${ideasNow
@@ -661,7 +703,8 @@ const reminderSlots = [
   ['breakfast', 'Petit déj · 10h30'],
   ['lunch', 'Déjeuner · 14h30'],
   ['snack', 'Goûter · 17h30'],
-  ['dinner', 'Dîner · 21h30']
+  ['dinner', 'Dîner · 21h30'],
+  ['expiry', 'Péremption · 10h']
 ];
 const iosBrowser = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone;
 async function pushSubscription() {
@@ -895,7 +938,8 @@ const filterLabels = {
   nocook: 'Sans cuisson',
   nooven: 'Sans four',
   sweetSavory: 'Sucré-salé',
-  noWhey: 'Sans whey'
+  noWhey: 'Sans whey',
+  antiwaste: 'À finir bientôt'
 };
 function moreMenu(items) {
   return `<details class="more-menu"><summary aria-label="Plus d’actions">${icon('more')}</summary><div class="menu-panel">${items.map(([action, ic, label]) => `<button data-action="${action}">${icon(ic)}${label}</button>`).join('')}</div></details>`;
@@ -913,7 +957,7 @@ function ideas() {
     ]
   )}</section>
  <section class="toolbar ideas-toolbar"><div class="search-row"><label class="search-field"><span class="sr">Trouver une recette</span><input id="recipe-search" value="${e(search)}" placeholder="Thon, pancakes, sucré-salé…" type="search"></label><button class="icon-button filter-button" data-action="filters" aria-label="Filtres et tri${hidden ? ' · ' + hidden + ' actif(s)' : ''}">${icon('filter')}${hidden ? `<span class="count">${hidden}</span>` : ''}</button></div>
- <div class="chip-scroll" role="group" aria-label="Affiner les idées"><button class="chip ${fav ? 'active' : ''}" data-action="route" data-route="${fav ? 'ideas' : 'favorites'}" aria-pressed="${fav}">${icon('heart')}Favoris</button>${kindLabels.map(([key, label]) => `<button class="chip ${recipeKind === key ? 'active' : ''}" data-action="kind" data-kind="${key}" aria-pressed="${recipeKind === key}">${label}</button>`).join('')}${['protein', 'quick'].map(id => `<button class="chip ${filters.has(id) ? 'active' : ''}" data-action="filter" data-id="${id}" aria-pressed="${filters.has(id)}">${filters.has(id) ? icon('check') : ''}${filterLabels[id]}</button>`).join('')}${fav ? '' : `<button class="chip chip-accent" data-action="random">${icon('spark')}Surprends-moi</button>`}</div>
+ <div class="chip-scroll" role="group" aria-label="Affiner les idées"><button class="chip ${fav ? 'active' : ''}" data-action="route" data-route="${fav ? 'ideas' : 'favorites'}" aria-pressed="${fav}">${icon('heart')}Favoris</button>${kindLabels.map(([key, label]) => `<button class="chip ${recipeKind === key ? 'active' : ''}" data-action="kind" data-kind="${key}" aria-pressed="${recipeKind === key}">${label}</button>`).join('')}${(expiringFoods().length || filters.has('antiwaste') ? ['antiwaste', 'protein', 'quick'] : ['protein', 'quick']).map(id => `<button class="chip ${filters.has(id) ? 'active' : ''}" data-action="filter" data-id="${id}" aria-pressed="${filters.has(id)}">${filters.has(id) ? icon('check') : ''}${filterLabels[id]}</button>`).join('')}${fav ? '' : `<button class="chip chip-accent" data-action="random">${icon('spark')}Surprends-moi</button>`}</div>
  <div id="active-filters" class="chips"></div></section>
  <section class="results-heading"><h2>${fav ? 'Tes favoris' : 'Faisable chez ' + e(name(active))} <span id="results-count" class="count-badge"></span></h2></section><div id="cards" class="grid"></div><div id="more-recipes"></div>`;
   cards();
@@ -943,6 +987,7 @@ function filtersSheet() {
  <div class="sheet-actions"><button class="text-button" data-action="reset-filters">Tout réinitialiser</button><button class="primary" data-action="close">Voir ${shown().length} idée(s)</button></div></div>`);
 }
 function shown() {
+  const soonIds = new Set(expiringFoods().map(x => x.f.id));
   const q = search.toLocaleLowerCase('fr'),
     sources = {
       beef: ['beef', 'beef_slice'],
@@ -972,7 +1017,8 @@ function shown() {
       (!filters.has('nocook') || r.cook === 0) &&
       (!filters.has('nooven') || !r.equipment.toLowerCase().includes('four')) &&
       (!filters.has('sweetSavory') || r.tags?.includes('sweet-savory')) &&
-      (!filters.has('noWhey') || !ids.includes('whey'))
+      (!filters.has('noWhey') || !ids.includes('whey')) &&
+      (!filters.has('antiwaste') || ids.some(id => soonIds.has(id)))
     );
   });
   if (sortOrder === 'time') result.sort((a, b) => a.prep + a.cook + (a.rest || 0) - (b.prep + b.cook + (b.rest || 0)));
@@ -1042,43 +1088,344 @@ function cards() {
         : '';
 }
 
+// ——— Aliments : le frigo d’un coup d’œil, les quantités en un geste, les courses au même endroit. ———
+let pantrySort = 'category';
+const pantryCollapsed = new Set();
+const qtyDraft = new Map();
+let qtyTimer = null;
+const pantryTabs = [
+  ['available', 'En stock'],
+  ['restock', 'À racheter'],
+  ['all', 'Tout'],
+  ['shopping', 'Courses']
+];
+function pantryItem(id) {
+  return qtyDraft.get(id) || stockItem(active, id);
+}
+function pantryFoods() {
+  return foods.filter(isIngredient);
+}
+function restockSet() {
+  return new Set(restockIds(pantryFoods(), pantryItem, isoDate()));
+}
+function shoppingState(owner = active) {
+  return payload('shopping', stockKey(owner, 'list')) || {};
+}
 function pantry() {
-  app.innerHTML = `<section class="page-heading compact-heading split-heading"><div><span class="eyebrow">TON FRIGO, TES POSSIBILITÉS</span><h1>Chez ${e(name(active))}.</h1><p class="muted">Ton stock personnel, indépendant de l’autre cuisine.</p></div>${moreMenu(
+  if (pantryView === 'add') pantryView = 'all';
+  const restock = restockSet(),
+    listCount = shoppingRows().filter(r => !r.checked).length,
+    counts = {available: stock.size, restock: restock.size, all: pantryFoods().length, shopping: listCount};
+  app.innerHTML = `<section class="page-heading compact-heading split-heading"><div><span class="eyebrow">TON FRIGO, TES POSSIBILITÉS</span><h1>Chez ${e(name(active))}.</h1></div>${moreMenu(
     [
-      ['inventory', 'check', 'Mettre à jour les quantités'],
-      ['food-editor', 'scale', 'Gérer calories et mesures']
+      ['scan-restock', 'barcode', 'Ranger mes courses en scannant'],
+      ['inventory', 'check', 'Mettre à jour toutes les quantités'],
+      ['food-editor', 'scale', 'Gérer calories et mesures'],
+      ['auto-deduct', 'swap', autoDeduct(active) ? 'Déduire à la validation : oui' : 'Déduire à la validation : non'],
+      ['clear-stock', 'close', 'Vider ce stock']
     ]
-  )}</section><div class="pantry-controls"><div class="segmented"><button data-action="pantry-tab" data-id="available" aria-pressed="${pantryView === 'available'}">Disponibles (${stock.size})</button><button data-action="pantry-tab" data-id="add" aria-pressed="${pantryView === 'add'}">Ajouter</button></div><button class="primary" data-action="route" data-route="ideas">Voir mes idées ${icon('arrow')}</button></div><div class="browse-controls"><label class="search-field"><span>Rechercher un aliment</span><input id="food-search" type="search" value="${e(foodSearch)}" placeholder="Riz, thon, banane…"></label><button data-action="scan" data-id="food">${icon('barcode')}Scanner</button><button data-action="new-food">${icon('plus')}Créer un aliment</button></div><div class="pantry-count"><span id="stock-count"></span><button class="text-button danger" data-action="clear-stock">Vider ce stock</button></div><div id="food-list"></div>`;
+  )}</section>
+ <div class="pantry-tabs segmented" role="tablist">${pantryTabs
+   .map(
+     ([id, label]) =>
+       `<button role="tab" data-action="pantry-tab" data-id="${id}" aria-selected="${pantryView === id}" aria-pressed="${pantryView === id}">${label}${counts[id] ? `<span class="tab-count ${id === 'restock' || id === 'shopping' ? 'is-warm' : ''}">${counts[id]}</span>` : ''}</button>`
+   )
+   .join('')}</div>
+ <div id="pantry-body"></div>`;
+  if (pantryView === 'shopping') shoppingView();
+  else pantryBody();
+}
+function pantryBody() {
+  $('#pantry-body').innerHTML =
+    `<div class="pantry-tools"><label class="search-field"><span class="sr">Rechercher un aliment</span><input id="food-search" type="search" value="${e(foodSearch)}" placeholder="Rechercher : riz, thon, banane…"></label><label class="sort-select"><span class="sr">Trier</span><select id="pantry-sort">${[
+      ['category', 'Par catégorie'],
+      ['level', 'Bientôt finis'],
+      ['expiry', 'Péremption'],
+      ['recent', 'Récents']
+    ]
+      .map(([v, l]) => `<option value="${v}" ${pantrySort === v ? 'selected' : ''}>${l}</option>`)
+      .join(
+        ''
+      )}</select></label><button class="icon-button" data-action="scan" data-id="food" aria-label="Scanner un produit">${icon('barcode')}</button><button class="icon-button" data-action="new-food" aria-label="Créer un aliment">${icon('plus')}</button></div><div id="cat-chips"></div><div id="food-list"></div>`;
   foodList();
 }
-
-function foodList() {
-  const fs = foods.filter(
-    f =>
-      isIngredient(f) &&
-      f.name.toLocaleLowerCase('fr').includes(foodSearch.toLocaleLowerCase('fr')) &&
-      (pantryView === 'available' ? stock.has(f.id) : !stock.has(f.id))
-  );
-  if ($('#stock-count')) $('#stock-count').textContent = `${stock.size} aliments disponibles`;
-  const habitual = f => !!payload('stock', stockKey(active, f.id))?.habitual;
-  fs.sort((a, b) => Number(habitual(b)) - Number(habitual(a)) || a.name.localeCompare(b.name, 'fr'));
-  const group = (c, items) =>
-    `<section class="food-category"><h3>${e(c)}</h3><div class="food-options">${items.map(f => `<button class="food-option ${stock.has(f.id) ? 'active' : ''}" data-action="stock" data-id="${f.id}" aria-pressed="${stock.has(f.id)}"><span>${e(f.name)}${f.kcal == null ? ' · kcal à compléter' : ''}</span><i class="food-check">${stock.has(f.id) ? icon('check') : icon('plus')}</i></button>`).join('')}</div></section>`;
-  const habits = pantryView === 'add' ? fs.filter(habitual) : [];
-  const rest = fs.filter(f => !habits.includes(f));
-  $('#food-list').innerHTML =
-    (habits.length ? group('Tes habitudes', habits) : '') +
-      [...new Set(rest.map(f => f.category))]
-        .map(c =>
-          group(
-            c,
-            rest.filter(f => f.category === c)
-          )
-        )
-        .join('') ||
-    `<div class="empty"><h3>${pantryView === 'available' ? 'Ton frigo attend tes aliments.' : 'Aucun aliment trouvé.'}</h3><button data-action="${pantryView === 'available' ? 'pantry-tab' : 'new-food'}" data-id="add">${pantryView === 'available' ? 'Ajouter mes aliments' : 'Créer cet aliment'}</button></div>`;
+function qtyLabel(f, s) {
+  if (!s.inStock) return s.habitual ? 'Épuisé' : 'Pas en stock';
+  if (!s.known) return 'Quantité inconnue';
+  if (s.qty === 0) return 'Épuisé';
+  const g = `${fmt(s.qty, s.qty < 10 ? 1 : 0)} g`;
+  return f.unit === 'g' ? g : `${formatQuantity(s.qty, f, false).amount} · ${g}`;
 }
-
+function expiryLabel(days) {
+  if (days === null) return '';
+  if (days < 0) return 'Périmé';
+  if (days === 0) return 'À finir aujourd’hui';
+  if (days === 1) return 'À finir demain';
+  return `À finir d’ici ${days} j`;
+}
+function stockRow(f, restock) {
+  const item = pantryItem(f.id),
+    s = stockState(f, item, isoDate());
+  const badges = [
+    s.isLow && s.qty > 0 ? '<span class="tag tag-warm">Bientôt fini</span>' : '',
+    s.daysLeft !== null ? `<span class="tag ${s.expiring ? 'tag-alert' : ''}">${expiryLabel(s.daysLeft)}</span>` : '',
+    f.kcal == null ? '<span class="tag tag-alert">kcal ?</span>' : '',
+    f.ownOverride ? '<span class="tag">perso</span>' : ''
+  ].join('');
+  const side = s.inStock
+    ? s.known
+      ? `<div class="stepper"><button data-action="qty-step" data-id="${f.id}" data-dir="-1" aria-label="Retirer une mesure de ${e(f.name)}">${icon('minus')}</button><button data-action="qty-step" data-id="${f.id}" data-dir="1" aria-label="Ajouter une mesure de ${e(f.name)}">${icon('plus')}</button></div>`
+      : `<button class="small-button quiet-pill" data-action="food-sheet" data-id="${f.id}">Quantité ?</button>`
+    : restock.has(f.id)
+      ? `<button class="small-button quiet-pill ${shoppingState().manual?.[f.id] ? 'is-added' : ''}" data-action="shop-add" data-id="${f.id}">${shoppingState().manual?.[f.id] ? icon('check') + 'Ajouté' : icon('plus') + 'Courses'}</button>`
+      : '';
+  return `<article class="stock-row ${s.inStock ? 'in-stock' : ''} ${s.isLow ? 'is-low' : ''} ${s.expiring ? 'is-expiring' : ''}" data-food="${f.id}"><button class="stock-toggle" data-action="stock" data-id="${f.id}" aria-pressed="${s.inStock}" aria-label="${s.inStock ? 'Retirer' : 'Ajouter'} ${e(f.name)} ${s.inStock ? 'du' : 'au'} stock">${icon(s.inStock ? 'check' : 'plus')}</button><button class="stock-main" data-action="food-sheet" data-id="${f.id}"><strong>${e(f.name)}</strong><span class="stock-sub"><span class="qty">${e(qtyLabel(f, s))}</span>${badges}</span>${s.inStock && s.ratio !== null ? `<span class="gauge" aria-hidden="true"><i style="width:${Math.round(s.ratio * 100)}%"></i></span>` : ''}</button>${side}</article>`;
+}
+function foodList() {
+  const box = $('#food-list');
+  if (!box) return;
+  const today = isoDate(),
+    restock = restockSet(),
+    q = normalizeSearch(foodSearch);
+  const fs = pantryFoods().filter(
+    f =>
+      (!q || normalizeSearch(f.name + ' ' + f.category).includes(q)) &&
+      (pantryView === 'available' ? stock.has(f.id) : pantryView === 'restock' ? restock.has(f.id) : true)
+  );
+  const st = f => stockState(f, pantryItem(f.id), today);
+  const byName = (a, b) => a.name.localeCompare(b.name, 'fr');
+  let html = '';
+  if (pantrySort === 'category') {
+    const cats = [...new Set(fs.map(f => f.category || 'Autres'))].sort((a, b) => a.localeCompare(b, 'fr'));
+    $('#cat-chips').innerHTML =
+      cats.length > 1
+        ? `<div class="cat-chips chip-scroll">${cats.map(c => `<button class="chip" data-action="cat-jump" data-id="${e(c)}">${e(c)}</button>`).join('')}</div>`
+        : '';
+    html = cats
+      .map(c => {
+        const items = fs
+          .filter(f => (f.category || 'Autres') === c)
+          .sort((a, b) => Number(st(b).inStock) - Number(st(a).inStock) || byName(a, b));
+        return `<details class="food-category" data-cat="${e(c)}" ${pantryCollapsed.has(c) ? '' : 'open'}><summary><h3>${e(c)}</h3><span class="cat-count">${items.filter(f => st(f).inStock).length}/${items.length}</span>${icon('chevron', 'cat-chevron')}</summary><div class="stock-rows">${items.map(f => stockRow(f, restock)).join('')}</div></details>`;
+      })
+      .join('');
+  } else {
+    $('#cat-chips').innerHTML = '';
+    const key = {
+      level: f => {
+        const s = st(f);
+        return s.inStock ? (s.ratio ?? 2) : 3;
+      },
+      expiry: f => st(f).daysLeft ?? 9999,
+      recent: f => -Date.parse(pantryItem(f.id)?.quantityUpdatedAt || 0) || 0
+    }[pantrySort];
+    html = `<div class="stock-rows flat">${[...fs]
+      .sort((a, b) => key(a) - key(b) || byName(a, b))
+      .map(f => stockRow(f, restock))
+      .join('')}</div>`;
+  }
+  const empty = {
+    available: ['Ton frigo attend tes aliments.', 'all', 'Ajouter mes aliments'],
+    restock: ['Rien à racheter pour l’instant.', 'available', 'Voir mon stock'],
+    all: ['Aucun aliment trouvé.', '', 'Créer cet aliment']
+  }[pantryView];
+  box.innerHTML =
+    html ||
+    `<div class="empty"><h3>${q ? 'Aucun aliment trouvé.' : empty[0]}</h3>${q || !empty[1] ? `<button data-action="new-food">${icon('plus')}Créer un aliment</button>` : `<button data-action="pantry-tab" data-id="${empty[1]}">${empty[2]}</button>`}</div>`;
+}
+function refreshRow(id) {
+  const el = app.querySelector(`.stock-row[data-food="${CSS.escape(id)}"]`),
+    f = allFood(id);
+  if (el && f) el.outerHTML = stockRow(f, restockSet());
+}
+// Boutons − / + : affichage immédiat, enregistrement groupé une fois les appuis terminés.
+function stepQuantity(id, dir) {
+  const f = allFood(id);
+  if (!f) return;
+  const base = pantryItem(id),
+    next = applyDelta(base, f, dir * measureG(f), {profile: active});
+  if (dir < 0 && !(Number(base?.quantityG) > 0)) return;
+  qtyDraft.set(id, {...next, selected: next.quantityG > 0 || dir > 0});
+  haptic(8);
+  refreshRow(id);
+  if (modal.open && $('#stock-sheet')?.dataset.id === id) foodSheet(id);
+  clearTimeout(qtyTimer);
+  qtyTimer = setTimeout(flushQuantities, 700);
+}
+async function flushQuantities() {
+  clearTimeout(qtyTimer);
+  if (!qtyDraft.size) return;
+  const drafts = [...qtyDraft];
+  qtyDraft.clear();
+  try {
+    await commitItems(
+      drafts.map(([id, p]) => {
+        const key = stockKey(p.profile || active, id);
+        return {kind: 'stock', key, expectedRev: row('stock', key)?.rev ?? null, payload: p};
+      })
+    );
+    stock = profileStock(pantryFoods(), rows, active);
+  } catch (err) {
+    fail(err);
+  }
+  if (route === 'pantry' && !modal.open) {
+    const scroll = scrollY;
+    pantry();
+    window.scrollTo({top: scroll, behavior: 'instant'});
+  }
+}
+// Fiche d’un aliment : quantité, seuil, péremption, valeurs et idées de recettes.
+function foodSheet(id) {
+  const f = allFood(id);
+  if (!f) return;
+  const item = pantryItem(id),
+    s = stockState(f, item, isoDate()),
+    grams = gramsFor(f),
+    factor = grams ? 1 : f.grams,
+    unit = grams ? 'g' : f.unit;
+  const inUnit = g => (g === null || g === undefined ? '' : String(round(g / factor, 2)).replace('.', ','));
+  const ideas = recipesUsing(recipes, id, r => feasible(r, stock)).slice(0, 6);
+  const per = (k, g) => (f[k] == null ? '—' : fmtG((f[k] * g) / 100));
+  const listed = !!shoppingState().manual?.[id];
+  open(`<div id="stock-sheet" data-id="${e(id)}"><span class="eyebrow">${e((f.category || 'Aliment').toUpperCase())}</span><h2>${e(f.name)}</h2>
+ <section class="sheet-qty ${s.isLow ? 'is-low' : ''}"><div><span class="muted">${s.inStock ? 'Il te reste' : 'Stock'}</span><strong>${e(qtyLabel(f, s))}</strong>${s.inStock && s.ratio !== null ? `<span class="gauge big"><i style="width:${Math.round(s.ratio * 100)}%"></i></span>` : ''}</div>${s.inStock && s.known ? `<div class="stepper big"><button data-action="qty-step" data-id="${e(id)}" data-dir="-1" aria-label="Retirer une mesure">${icon('minus')}</button><button data-action="qty-step" data-id="${e(id)}" data-dir="1" aria-label="Ajouter une mesure">${icon('plus')}</button></div>` : ''}</section>
+ <div class="sheet-actions-row"><button class="${s.inStock ? 'secondary' : 'primary'}" data-action="stock" data-id="${e(id)}">${icon(s.inStock ? 'close' : 'plus')}${s.inStock ? 'Retirer du stock' : 'Mettre en stock'}</button><button class="secondary ${listed ? 'is-added' : ''}" data-action="shop-add" data-id="${e(id)}">${icon(listed ? 'check' : 'pantry')}${listed ? 'Dans les courses' : 'Ajouter aux courses'}</button></div>
+ <form id="stock-form" data-id="${e(id)}" data-factor="${factor}"><div class="form-grid"><label>Quantité (${e(unit)})<input name="qty" type="text" data-decimal inputmode="decimal" data-min="0" data-max="100000" value="${s.inStock ? inUnit(item?.quantityG) : '0'}" placeholder="Je ne sais pas"></label><label>Bientôt fini sous (${e(unit)})<input name="low" type="text" data-decimal inputmode="decimal" data-min="0" data-max="100000" value="${inUnit(s.low)}"></label></div><label>À consommer avant<input name="expires" type="date" value="${e(item?.expires || '')}"></label><small class="muted">Vide = quantité inconnue. Une mesure = ${e(bothUnits(measureG(f), f))}.</small><button class="primary">${icon('check')}Enregistrer</button></form>
+ <section class="sheet-values"><h3>Valeurs</h3><div class="value-grid"><div><span>Pour 100 g</span><strong>${f.kcal == null ? '? kcal' : fmtKcal(f.kcal) + ' kcal'}</strong><small>P ${per('p', 100)} · G ${per('c', 100)} · L ${per('f', 100)} g</small></div><div><span>Pour 1 ${e(f.unit)} (${fmt(f.grams, 1)} g)</span><strong>${f.kcal == null ? '? kcal' : fmtKcal((f.kcal * f.grams) / 100) + ' kcal'}</strong><small>P ${per('p', f.grams)} · G ${per('c', f.grams)} · L ${per('f', f.grams)} g</small></div></div><p class="source-note">${e(f.source || 'Valeurs saisies manuellement')}${f.barcode ? ' · code ' + e(f.barcode) : ''}</p></section>
+ ${ideas.length ? `<section class="sheet-ideas"><h3>Que cuisiner avec ça ?</h3><div class="idea-list">${ideas.map(r => `<button class="idea-line" data-action="detail" data-id="${e(r.id)}"><span>${e(r.name)}</span><small>${feasible(r, stock) ? 'Faisable maintenant' : 'Il manque des ingrédients'}</small>${icon('chevron')}</button>`).join('')}</div></section>` : ''}
+ <button class="text-button" data-action="food-edit" data-id="${e(id)}">${icon('scale')}Modifier la fiche de l’aliment</button></div>`);
+}
+// ——— Courses : planning à venir + aliments à racheter + ajouts à la main, à cocher en magasin. ———
+let shopHorizon = 7;
+function shoppingRows(owner = active) {
+  const today = isoDate(),
+    end = new Date(today + 'T12:00:00');
+  end.setDate(end.getDate() + shopHorizon - 1);
+  let needs = [];
+  try {
+    needs = shoppingNeeds(list('meal'), rows, owner, today, isoDate(end));
+  } catch {
+    needs = [];
+  }
+  const st = shoppingState(owner);
+  const restock = owner === active ? [...restockSet()] : restockIds(pantryFoods(), id => stockItem(owner, id), today);
+  return shoppingList({needs, restock, manual: st.manual || {}, checked: st.checked || {}, hidden: st.hidden || {}});
+}
+const sourceLabels = {planning: 'Planning', restock: 'À racheter', manual: 'Ajouté'};
+function shopLine(r) {
+  const f = r.foodId ? allFood(r.foodId) : null;
+  const label = f?.name || r.text || r.foodId;
+  const amount = r.g !== null && r.g !== undefined && f ? quantityText(r.foodId, r.g) : '';
+  return `<li class="shop-row ${r.checked ? 'is-checked' : ''}"><label><input type="checkbox" data-shop-check="${e(r.key)}" ${r.checked ? 'checked' : ''}><span class="shop-box" aria-hidden="true">${icon('check')}</span><span class="shop-copy"><strong>${e(label)}</strong><small>${amount ? e(amount) + ' · ' : ''}${r.sources.map(x => sourceLabels[x]).join(' · ')}</small></span></label><button class="icon-button shop-remove" data-action="shop-remove" data-id="${e(r.key)}" aria-label="Retirer ${e(label)} de la liste">${icon('close')}</button></li>`;
+}
+function shoppingView() {
+  const rowsNow = shoppingRows(),
+    todo = rowsNow.filter(r => !r.checked),
+    done = rowsNow.filter(r => r.checked);
+  const catOf = r => (r.foodId ? allFood(r.foodId)?.category : null) || 'Divers';
+  const cats = [...new Set(todo.map(catOf))].sort((a, b) => a.localeCompare(b, 'fr'));
+  $('#pantry-body').innerHTML =
+    `<form id="shop-form" class="shop-add-form"><label class="search-field"><span class="sr">Ajouter à la liste</span><input name="item" list="shop-foods" autocomplete="off" placeholder="Ajouter : lait, éponges, citron…" required></label><datalist id="shop-foods">${pantryFoods()
+      .map(f => `<option value="${e(f.name)}"></option>`)
+      .join('')}</datalist><button class="primary" aria-label="Ajouter">${icon('plus')}</button></form>
+ <div class="shop-meta"><label>Repas prévus sur<select id="shop-horizon">${[3, 7, 14].map(n => `<option value="${n}" ${shopHorizon === n ? 'selected' : ''}>les ${n} prochains jours</option>`).join('')}</select></label></div>
+ ${
+   todo.length
+     ? cats
+         .map(
+           c =>
+             `<section class="shop-group"><h3>${e(c)}</h3><ul class="shop-list">${todo
+               .filter(r => catOf(r) === c)
+               .map(shopLine)
+               .join('')}</ul></section>`
+         )
+         .join('')
+     : `<div class="empty shop-empty">${icon('check')}<h3>${done.length ? 'Tout est dans le panier !' : 'Rien à acheter pour l’instant.'}</h3><p class="muted">Les aliments épuisés, ceux qui passent sous leur seuil et les besoins de ton planning arrivent ici tout seuls.</p></div>`
+ }
+ ${done.length ? `<section class="shop-group shop-done"><h3>Dans le panier · ${done.length}</h3><ul class="shop-list">${done.map(shopLine).join('')}</ul></section>` : ''}
+ <div class="shop-actions">${done.length ? `<button class="primary" data-action="shop-done">${icon('pantry')}J’ai rangé les courses (${done.length})</button>` : ''}<button class="secondary" data-action="scan-restock">${icon('barcode')}Ranger en scannant</button>${rowsNow.length ? `<button class="text-button" data-action="shop-copy">${icon('arrow')}Copier ou partager la liste</button>` : ''}</div>
+ <p class="muted footnote">Liste partagée en direct : vous pouvez la compléter à deux. Les quantités du planning tiennent compte de ton stock.</p>`;
+}
+// « J’ai rangé les courses » : on confirme ce qui a été acheté, et tout rejoint le stock.
+function putAwayShopping() {
+  const done = shoppingRows().filter(r => r.checked);
+  if (!done.length) return;
+  open(
+    `<span class="eyebrow">RETOUR DE COURSES</span><h2>On range tout ça ?</h2><p class="muted">Indique ce que tu as acheté si tu le sais : la jauge sera juste. Laisse vide sinon.</p><form id="putaway-form">${done
+      .map(r => {
+        const f = r.foodId ? allFood(r.foodId) : null;
+        if (!f) return `<div class="putaway-line"><strong>${e(r.text)}</strong><small>Rayé de la liste</small></div>`;
+        const grams = gramsFor(f),
+          factor = grams ? 1 : f.grams;
+        return `<label class="putaway-line"><strong>${e(f.name)}</strong><span class="input-unit"><input name="buy_${e(r.key)}" data-factor="${factor}" type="text" data-decimal inputmode="decimal" data-min="0" data-max="100000" value="${r.g ? String(round(r.g / factor, 2)).replace('.', ',') : ''}" placeholder="?"><small>${e(grams ? 'g' : f.unit)}</small></span></label>`;
+      })
+      .join('')}<button class="primary">${icon('check')}Tout ranger dans le stock</button></form>`
+  );
+}
+async function submitPutAway(form) {
+  const done = shoppingRows().filter(r => r.checked),
+    at = new Date().toISOString(),
+    changes = [];
+  for (const r of done) {
+    const f = r.foodId ? allFood(r.foodId) : null;
+    if (!f || !isIngredient(f)) continue;
+    const input = form.elements.namedItem('buy_' + r.key),
+      raw = input?.value.trim() || '',
+      g = raw === '' ? null : round(decimal(raw) * Number(input.dataset.factor), 3),
+      key = stockKey(active, f.id),
+      old = payload('stock', key);
+    if (g !== null && !(g >= 0 && g <= 100000)) throw Error('Vérifie les quantités achetées.');
+    const next =
+      g !== null && g > 0
+        ? applyDelta(old, f, g, {at, profile: active, setFull: true})
+        : {
+            ...old,
+            profile: active,
+            foodId: f.id,
+            selected: true,
+            habitual: true,
+            quantityG: null,
+            quantityUpdatedAt: at
+          };
+    changes.push({kind: 'stock', key, expectedRev: row('stock', key)?.rev ?? null, payload: next});
+  }
+  if (changes.length) await commitItems(changes);
+  await updateShopping(st => {
+    const manual = {...st.manual},
+      checked = {},
+      hidden = {...st.hidden};
+    for (const r of done) {
+      if (r.manualKey) delete manual[r.manualKey];
+      delete manual[r.key];
+      delete hidden[r.key];
+    }
+    for (const [k, v] of Object.entries(st.checked || {})) if (!done.some(r => r.key === k)) checked[k] = v;
+    return {...st, manual, checked, hidden};
+  });
+  stock = profileStock(pantryFoods(), rows, active);
+  close();
+  haptic([12, 50, 18]);
+  sprinkle(24);
+  pantryView = 'available';
+  pantry();
+  toast(
+    `${changes.length} aliment${changes.length > 1 ? 's' : ''} rangé${changes.length > 1 ? 's' : ''} dans ton stock.`
+  );
+}
+// Mise à jour de la liste, avec une nouvelle tentative si l’autre l’a modifiée au même moment.
+async function updateShopping(change, owner = active) {
+  const key = stockKey(owner, 'list');
+  const run = () => {
+    const st = shoppingState(owner);
+    return save('shopping', key, change({profile: owner, manual: {}, checked: {}, hidden: {}, ...st}));
+  };
+  try {
+    await run();
+  } catch (err) {
+    await reload();
+    await run();
+  }
+}
 function profiles() {
   app.innerHTML = `<section class="page-heading"><span class="eyebrow">À CHACUN SON ÉNERGIE</span><h1>Ton rythme.<br><em>Tes repères.</em></h1><p class="muted">Vos profils sont partagés. Chaque objectif garde son indépendance.</p></section><div class="profile-toolbar"><button class="primary" data-action="profile-edit">Ajuster mon profil ${icon('arrow')}</button></div><div id="profile-summary"></div><div class="settings-grid">${weightPanel()}${themeSetting()}${pushSetting()}</div><div class="profile-actions"><button class="text-button" data-action="refresh">${icon('refresh')}Actualiser les données</button><button class="text-button" data-action="logout">${icon('logout')}Se déconnecter</button></div>`;
   refreshPushSetting();
@@ -1218,6 +1565,103 @@ function scanScreen(target, mealId = '') {
         (err?.name === 'NotAllowedError' ? 'Accès à la caméra refusé.' : 'Caméra indisponible.') +
         ' Prends une photo du code ou saisis les chiffres.';
     });
+}
+// Ranger ses courses en scannant : chaque produit reconnu rejoint le stock, la caméra reste ouverte.
+let restockLog = [];
+function restockScan() {
+  stopCamera();
+  restockLog = [];
+  open(
+    `<div id="restock-scan"><span class="eyebrow">RANGER MES COURSES</span><h2>Scanne tes produits un par un.</h2><div class="scan-frame"><video id="scan-video" muted playsinline></video><div class="scan-window" aria-hidden="true"><span class="scan-line"></span></div><div class="scan-tools" id="scan-tools"></div></div><p id="scan-status" class="muted" role="status">Autorise l’accès à la caméra pour scanner.</p><label class="photo-scan secondary-button">${icon('camera')}<span>Prendre une photo du code</span><input type="file" accept="image/*" capture="environment" id="scan-photo"></label><ul id="restock-log" class="restock-log"></ul><button class="primary" data-action="close">${icon('check')}Terminé</button></div>`
+  );
+  const video = $('#scan-video'),
+    status = $('#scan-status');
+  let busy = Promise.resolve();
+  const onCode = code => (busy = busy.then(() => restockCode(code).catch(fail)));
+  $('#scan-photo').addEventListener('change', async ev => {
+    const file = ev.target.files?.[0];
+    ev.target.value = '';
+    if (!file) return;
+    status.textContent = 'Lecture de la photo…';
+    const code = await readBarcodeImage(file).catch(() => null);
+    if (code) onCode(code);
+    else status.textContent = 'Aucun code lisible sur cette photo.';
+  });
+  video.parentElement.addEventListener('click', ev => {
+    if (!scanner || ev.target.closest('button')) return;
+    const r = video.getBoundingClientRect();
+    scanner.focusAt((ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height);
+  });
+  startScan(video, onCode, {continuous: true})
+    .then(ctrl => {
+      if (!video.isConnected) return ctrl.stop();
+      scanner = ctrl;
+      status.textContent = 'Vise un code-barres : le produit s’ajoute tout seul.';
+      renderScanTools();
+    })
+    .catch(err => {
+      if (!video.isConnected) return;
+      video.closest('.scan-frame').hidden = true;
+      status.textContent =
+        (err?.name === 'NotAllowedError' ? 'Accès à la caméra refusé.' : 'Caméra indisponible.') +
+        ' Tu peux prendre chaque code en photo.';
+    });
+}
+function renderRestockLog() {
+  const box = $('#restock-log');
+  if (!box) return;
+  box.innerHTML = restockLog
+    .map(
+      x =>
+        `<li class="${x.ok ? 'ok' : 'todo'}">${icon(x.ok ? 'check' : 'scale')}<span><strong>${e(x.name)}</strong><small>${e(x.note)}</small></span>${x.ok ? '' : `<button class="small-button quiet-pill" data-action="restock-complete" data-id="${e(x.code)}">Compléter</button>`}</li>`
+    )
+    .join('');
+}
+async function restockCode(code) {
+  if (!validBarcode(code)) return;
+  const status = $('#scan-status');
+  let f = foods.find(x => x.barcode === code && isIngredient(x));
+  const changes = [];
+  if (!f) {
+    if (status) status.textContent = 'Recherche du produit ' + code + '…';
+    assertOnline();
+    const found = await lookupBarcode(code);
+    if (!found?.complete) {
+      restockLog.unshift({
+        code,
+        ok: false,
+        name: found?.name || 'Produit ' + code,
+        note: found ? 'Valeurs incomplètes : à compléter' : 'Inconnu d’Open Food Facts : à créer',
+        prefill: found || {barcode: code, name: '', source: 'Code-barres ' + code}
+      });
+      renderRestockLog();
+      haptic([10, 40, 10]);
+      if (status) status.textContent = 'Produit noté, à compléter à la fin. Scanne le suivant.';
+      return;
+    }
+    const {complete, ...data} = found;
+    f = {
+      ...data,
+      id: 'f_' + crypto.randomUUID(),
+      category: 'Produits scannés',
+      step: 1,
+      isIngredient: true,
+      isExtra: true,
+      energySource: data.source
+    };
+    changes.push({kind: 'food', key: f.id, expectedRev: null, payload: f});
+  }
+  const key = stockKey(active, f.id),
+    add = Number(f.packG) || Number(f.grams) || 100,
+    next = applyDelta(payload('stock', key), f, add, {profile: active, setFull: true});
+  changes.push({kind: 'stock', key, expectedRev: row('stock', key)?.rev ?? null, payload: next});
+  await commitItems(changes);
+  foods = foodsFor(active);
+  stock = profileStock(pantryFoods(), rows, active);
+  restockLog.unshift({code, ok: true, name: f.name, note: '+ ' + bothUnits(add, f)});
+  renderRestockLog();
+  haptic(18);
+  if (status) status.textContent = f.name + ' ajouté. Scanne le suivant.';
 }
 function renderScanTools() {
   const box = $('#scan-tools');
@@ -1451,6 +1895,60 @@ async function seedPastGoals() {
   if (additions.length) rows = checked(await loadItems());
 }
 
+// ——— Stock et repas : ce qu’un repas validé retire est noté sur le repas, et rendu tel quel s’il est annulé. ———
+const prefsKey = owner => stockKey(owner, '__prefs');
+const autoDeduct = owner => payload('stock', prefsKey(owner))?.autoDeduct !== false;
+const stockItem = (owner, id) => payload('stock', stockKey(owner, id));
+const kitchenOf = m => m?.kitchenProfile || m?.profile;
+let lastStockMove = null;
+// Applique des écarts (en grammes) au stock d’une cuisine, en partant d’un état simulé si fourni.
+function stockChangesFor(owner, deltas, sim = new Map()) {
+  const merged = new Map();
+  for (const d of deltas) merged.set(d.id, (merged.get(d.id) || 0) + d.g);
+  const at = new Date().toISOString();
+  return [...merged]
+    .filter(([, g]) => g !== 0)
+    .map(([id, g]) => {
+      const key = stockKey(owner, id),
+        food = allFood(id) || {id, grams: 100, step: 1},
+        base = sim.has(key) ? sim.get(key) : payload('stock', key);
+      return {
+        kind: 'stock',
+        key,
+        expectedRev: row('stock', key)?.rev ?? null,
+        payload: applyDelta(base, food, g, {at, profile: owner})
+      };
+    });
+}
+// Calcule, pour un lot de repas, les retraits et restitutions de stock ; met à jour la trace sur chaque repas.
+function mealStockChanges(changes) {
+  const sim = new Map(),
+    out = new Map();
+  let taken = 0,
+    given = 0,
+    owners = new Set();
+  for (const c of changes) {
+    if (c.kind !== 'meal' || !c.payload) continue;
+    const before = payload('meal', c.key),
+      owner = before?.deducted?.length ? kitchenOf(before) : kitchenOf(c.payload);
+    const look = id => {
+      const key = stockKey(owner, id);
+      return sim.has(key) ? sim.get(key) : payload('stock', key);
+    };
+    const move = mealStockMove(before, c.payload, look, {deduct: autoDeduct(owner)});
+    const {deducted, ...rest} = c.payload;
+    c.payload = move.deducted.length ? {...rest, deducted: move.deducted} : rest;
+    if (!move.deltas.length) continue;
+    for (const ch of stockChangesFor(owner, move.deltas, sim)) {
+      sim.set(ch.key, ch.payload);
+      out.set(ch.key, ch);
+    }
+    owners.add(owner);
+    for (const d of move.deltas) d.g < 0 ? taken++ : given++;
+  }
+  lastStockMove = out.size ? {taken, given, owners: [...owners]} : null;
+  return [...out.values()];
+}
 async function commitMeals(changes, celebrate = false, products = []) {
   const meals = list('meal'),
     removed = new Set(changes.map(x => x.key));
@@ -1483,7 +1981,9 @@ async function commitMeals(changes, celebrate = false, products = []) {
     });
     if (hits.length && m.profile === active) announcements.push(hits);
   }
-  await commitItems([...products, ...changes, ...dailyChanges]);
+  const stockChanges = mealStockChanges(changes);
+  await commitItems([...products, ...changes, ...dailyChanges, ...stockChanges]);
+  if (stockChanges.length) stock = profileStock(foods.filter(isIngredient), rows, active);
   return announcements.flat();
 }
 
@@ -1737,7 +2237,7 @@ function planner() {
   app.innerHTML = `<section class="page-heading compact-heading split-heading"><div><span class="eyebrow">CHEZ ${e(name(active)).toUpperCase()}</span><h1>Ton planning.</h1></div>${moreMenu(
     [
       ['journal', 'trend', 'Mon historique'],
-      ['shopping', 'pantry', 'Préparer mes courses'],
+      ['shopping', 'pantry', 'Ma liste de courses'],
       ['extra', 'plus', 'Ajouter un à-côté']
     ]
   )}</section>
@@ -2202,20 +2702,41 @@ document.addEventListener('click', async ev => {
       await save('favorite', active + '_' + id, {yes: !payload('favorite', active + '_' + id)?.yes});
       cards();
     } else if (a === 'stock') {
+      await flushQuantities();
       const owner = active,
         key = stockKey(owner, id),
-        old = payload('stock', key) || {profile: owner, foodId: id, selected: false};
-      await write(() => save('stock', key, {...old, selected: !stock.has(id), quantityG: null, habitual: true}));
+        old = payload('stock', key) || {profile: owner, foodId: id, selected: false},
+        adding = !stock.has(id);
+      // Ajouté sans quantité = « je ne sais pas combien » ; retiré = épuisé (il passe dans « À racheter »).
+      const next = adding
+        ? {...old, profile: owner, foodId: id, selected: true, quantityG: null, habitual: true}
+        : {
+            ...old,
+            profile: owner,
+            foodId: id,
+            selected: false,
+            quantityG: 0,
+            habitual: true,
+            quantityUpdatedAt: new Date().toISOString()
+          };
+      if (!adding) delete next.expires;
+      await save('stock', key, next);
+      stock = profileStock(pantryFoods(), rows, active);
+      haptic(adding ? 12 : 8);
       const removedRev = row('stock', key)?.rev;
       if (old.selected)
-        offerUndo('Aliment retiré.', async () => {
+        offerUndo('Aliment retiré du stock.', async () => {
           if (row('stock', key)?.rev !== removedRev) throw Error('Ce stock a changé depuis le retrait. Actualise.');
           await save('stock', key, old);
-          await reload();
+          stock = profileStock(pantryFoods(), rows, active);
           render();
         });
-      await reload();
-      pantry();
+      if (modal.open && $('#stock-sheet')?.dataset.id === id) foodSheet(id);
+      if (route === 'pantry') {
+        const scroll = scrollY;
+        pantry();
+        window.scrollTo({top: scroll, behavior: 'instant'});
+      }
     } else if (a === 'clear-stock') {
       if (!confirm('Vider uniquement le stock de ' + name(active) + ' ?')) return;
       const changes = foods.filter(isIngredient).map(f => {
@@ -2309,15 +2830,23 @@ document.addEventListener('click', async ev => {
         cheerPill(`Journée à ${after}/100 !` + (series > 1 ? ` ${series} jours d’affilée 🔥` : ' Bravo 🎉'));
       }
       if (consuming) offerDeduction(id);
+      else if (lastStockMove?.given) toast('Repas annulé : les aliments sont revenus dans le stock.');
     } else if (a === 'meal-delete') {
-      const old = payload('meal', id);
+      const old = payload('meal', id),
+        back = old.deducted?.length ? stockChangesFor(kitchenOf(old), old.deducted) : [];
+      // Un repas supprimé rend au stock ce qu’il y avait pris.
+      if (back.length) await commitItems(back);
       await write(() => remove('meal', id));
+      if (back.length) stock = profileStock(foods.filter(isIngredient), rows, active);
       render();
       offerUndo(
-        old.status === 'consumed' ? 'Repas retiré du planning et de ton historique.' : 'Repas retiré.',
+        old.status === 'consumed'
+          ? 'Repas retiré du planning et de ton historique.' + (back.length ? ' Stock rendu.' : '')
+          : 'Repas retiré.',
         async () => {
           if (row('meal', id)) throw Error('Ce repas a déjà été rétabli.');
-          await save('meal', id, old);
+          const {deducted, ...again} = old;
+          await commitMeals([{kind: 'meal', key: id, expectedRev: null, payload: again}]);
           render();
         }
       );
@@ -2388,6 +2917,27 @@ document.addEventListener('change', async ev => {
       stock = profileStock(foods.filter(isIngredient), rows, active);
       visibleLimit = 24;
       render();
+    }
+    if (t.id === 'pantry-sort') {
+      pantrySort = t.value;
+      foodList();
+    }
+    if (t.id === 'shop-horizon') {
+      shopHorizon = Number(t.value) || 7;
+      shoppingView();
+    }
+    if (t.dataset.shopCheck) {
+      const k = t.dataset.shopCheck,
+        on = t.checked;
+      haptic(on ? 12 : 6);
+      t.closest('.shop-row')?.classList.toggle('is-checked', on);
+      await updateShopping(st => {
+        const checked = {...st.checked};
+        if (on) checked[k] = true;
+        else delete checked[k];
+        return {...st, checked};
+      });
+      setTimeout(() => route === 'pantry' && pantryView === 'shopping' && !modal.open && pantry(), on ? 380 : 0);
     }
     if (t.id === 'plan-day') {
       day = t.value || isoDate();
@@ -2761,44 +3311,54 @@ function offerUndo(message, task) {
     undoTask = null;
   }, 10000);
 }
-// Après un repas validé : proposer de retirer les quantités connues du stock de la cuisine.
+// Après un repas validé : dire ce qui a été retiré du stock, ou proposer de le faire si la déduction auto est coupée.
 let pendingDeduction = null;
 function offerDeduction(mealId) {
   const m = payload('meal', mealId);
   if (!m) return;
-  const owner = m.kitchenProfile || m.profile,
-    changes = stockDeductions(m.lines, id => payload('stock', stockKey(owner, id)));
-  if (!changes.length) return;
-  pendingDeduction = {owner, changes};
+  const owner = kitchenOf(m);
+  if (m.deducted?.length) {
+    toast(
+      `Stock mis à jour chez ${name(owner)} : ${m.deducted.length} aliment${m.deducted.length > 1 ? 's' : ''} retiré${m.deducted.length > 1 ? 's' : ''}.`
+    );
+    return;
+  }
+  if (autoDeduct(owner)) return;
+  const taken = deductionFor(m, id => stockItem(owner, id));
+  if (!taken.length) return;
+  pendingDeduction = {mealId, owner};
   clearTimeout(timer);
   $('#toast').innerHTML =
-    `${e(changes.length)} aliment${changes.length > 1 ? 's' : ''} suivi${changes.length > 1 ? 's' : ''} en stock. <button data-action="deduct-stock">Déduire du stock</button>`;
+    `${e(taken.length)} aliment${taken.length > 1 ? 's' : ''} suivi${taken.length > 1 ? 's' : ''} en stock. <button data-action="deduct-stock">Déduire</button><button data-action="deduct-stock" data-id="always">Toujours</button>`;
   $('#toast').style.display = 'block';
   timer = setTimeout(() => {
     $('#toast').style.display = 'none';
     pendingDeduction = null;
   }, 10000);
 }
-async function applyDeduction() {
+async function applyDeduction(always = false) {
   const job = pendingDeduction;
   pendingDeduction = null;
+  if (always) await setAutoDeduct(job?.owner || active, true);
   if (!job) return;
-  const at = new Date().toISOString();
-  await commitItems(
-    job.changes.map(c => {
-      const key = stockKey(job.owner, c.id),
-        old = payload('stock', key);
-      return {
-        kind: 'stock',
-        key,
-        expectedRev: row('stock', key)?.rev ?? null,
-        payload: {...old, quantityG: c.after, selected: c.after > 0, quantityUpdatedAt: at}
-      };
-    })
-  );
-  if (job.owner === active) stock = profileStock(foods.filter(isIngredient), rows, active);
+  const m = row('meal', job.mealId);
+  if (!m || m.payload.status !== 'consumed' || m.payload.deducted?.length) return;
+  const taken = deductionFor(m.payload, id => stockItem(job.owner, id));
+  await commitItems([
+    {kind: 'meal', key: m.key, expectedRev: m.rev, payload: {...m.payload, deducted: taken}},
+    ...stockChangesFor(
+      job.owner,
+      taken.map(x => ({id: x.id, g: -x.g}))
+    )
+  ]);
+  stock = profileStock(foods.filter(isIngredient), rows, active);
   $('#toast').style.display = 'none';
-  toast('Stock mis à jour chez ' + name(job.owner) + '.');
+  toast('Stock mis à jour chez ' + name(job.owner) + '. Il sera rendu si tu annules ce repas.');
+  if (route === 'pantry') pantry();
+}
+async function setAutoDeduct(owner, on) {
+  const key = prefsKey(owner);
+  await save('stock', key, {...(payload('stock', key) || {}), profile: owner, autoDeduct: on});
 }
 // Les menus « ⋯ » se ferment dès qu’on choisit une action ou qu’on touche ailleurs.
 document.addEventListener(
@@ -2874,6 +3434,16 @@ function closeSheet() {
     if (modal.open) close();
   }, 220);
 }
+document.addEventListener(
+  'toggle',
+  ev => {
+    const d = ev.target;
+    if (!d.classList?.contains('food-category')) return;
+    if (d.open) pantryCollapsed.delete(d.dataset.cat);
+    else pantryCollapsed.add(d.dataset.cat);
+  },
+  true
+);
 // Faire glisser un repas vers la droite le valide.
 let swipe = null;
 document.addEventListener('pointerdown', ev => {
@@ -2904,69 +3474,13 @@ function endSwipe() {
 }
 document.addEventListener('pointerup', endSwipe);
 document.addEventListener('pointercancel', endSwipe);
-function openShopping() {
-  const dates = weekDates(day);
-  grocery = {profile: active, from: dates[0], to: dates[6]};
-  shoppingScreen();
-}
-function groceryRows() {
-  return shoppingNeeds(list('meal'), rows, grocery.profile, grocery.from, grocery.to);
-}
 function quantityText(id, g) {
   const f = allFood(id);
   return f ? bothUnits(g, f) : `${round(g, 1)} g`;
 }
-function shoppingScreen() {
-  const incomplete = list('meal').filter(x => {
-    const m = x.payload;
-    return (
-      (m.kitchenProfile || m.profile) === grocery.profile &&
-      m.date >= grocery.from &&
-      m.date <= grocery.to &&
-      m.status !== 'consumed' &&
-      !m.lines?.length
-    );
-  }).length;
-  const needs = groceryRows(),
-    known = needs.filter(n => n.toBuyG !== null),
-    buy = known.filter(n => n.toBuyG > 0),
-    unknown = needs.filter(n => n.toBuyG === null);
-  const key = stockKey(grocery.profile, grocery.from + ':' + grocery.to),
-    state = payload('shopping', key) || {};
-  open(
-    `<span class="eyebrow">LES COURSES, SIMPLEMENT</span><h2>Pour cuisiner chez ${e(name(grocery.profile))}.</h2><p class="muted">Repas prévus seulement, y compris les deux portions préparées dans cette cuisine. Les repas consommés sont exclus.</p><form id="shopping-range"><div class="form-grid"><label>Du<input name="from" type="date" value="${grocery.from}" required></label><label>Au<input name="to" type="date" value="${grocery.to}" required></label></div><button class="secondary">Actualiser la période</button></form><div class="section"><button class="primary" data-action="inventory">1. Vérifier les quantités chez moi</button><p class="muted">Reconfirme ton stock avant chaque liste. Les quantités ne sont pas déduites automatiquement après un repas. Sans balance, les conversions restent approximatives.</p></div>${incomplete ? `<p class="notice">${incomplete} ancien(s) repas sans ingrédients quantifiés : cette liste est incomplète. Replanifie ces repas à partir de leur recette.</p>` : ''}<h3>2. Ta liste à acheter · ${buy.length} aliment(s)</h3>${buy.length ? `<div class="shopping-list">${buy.map(n => `<label class="shopping-item"><input type="checkbox" data-shopping="${n.id}" data-amount="${n.toBuyG}" ${state.checked?.[n.id] === n.toBuyG ? 'checked' : ''}><span><strong>${e(allFood(n.id)?.name || n.id)}</strong><small>${e(quantityText(n.id, n.toBuyG))} à acheter · besoin ${e(quantityText(n.id, n.requiredG))} · stock ${e(quantityText(n.id, n.availableG))}</small>${n.updatedAt ? `<small>Stock relevé le ${e(new Date(n.updatedAt).toLocaleString('fr-FR'))}</small>` : ''}</span></label>`).join('')}</div>` : '<p class="notice">' + (needs.length ? 'Aucun achat confirmé pour les aliments quantifiés.' : 'Aucun repas prévu dans cette cuisine sur cette période.') + '</p>'}${unknown.length ? `<div class="notice"><h3>${unknown.length} quantité(s) à confirmer</h3><p>La liste reste incomplète tant que ces stocks ne sont pas renseignés.</p><ul>${unknown.map(n => `<li>${e(allFood(n.id)?.name || n.id)} · besoin ${e(quantityText(n.id, n.requiredG))}</li>`).join('')}</ul><button data-action="inventory">Compléter mon stock</button></div>` : ''}<details class="section"><summary>Déjà couverts par ton stock (${known.filter(n => n.toBuyG === 0).length})</summary><ul>${known
-      .filter(n => n.toBuyG === 0)
-      .map(n => `<li>${e(allFood(n.id)?.name || n.id)} · besoin ${e(quantityText(n.id, n.requiredG))}</li>`)
-      .join(
-        ''
-      )}</ul></details><button data-action="copy-shopping">Copier la liste</button><p class="muted footnote">Cocher un achat ne modifie pas ton frigo. Les produits secs, cuits ou égouttés gardent l’état indiqué ; vérifie les poids égouttés et les conditionnements en magasin.</p>`
-  );
-  modal.querySelectorAll('[data-shopping]').forEach(input =>
-    input.addEventListener('change', async () => {
-      input.disabled = true;
-      try {
-        const before = payload('shopping', key) || {},
-          checkedItems = {...before.checked};
-        if (input.checked) checkedItems[input.dataset.shopping] = Number(input.dataset.amount);
-        else delete checkedItems[input.dataset.shopping];
-        await save('shopping', key, {
-          profile: grocery.profile,
-          from: grocery.from,
-          to: grocery.to,
-          checked: checkedItems
-        });
-      } catch (err) {
-        input.checked = !input.checked;
-        fail(err);
-      } finally {
-        input.disabled = false;
-      }
-    })
-  );
-}
 let inventoryIds = [];
 function inventoryScreen() {
-  const needed = grocery ? new Set(groceryRows().map(n => n.id)) : new Set();
+  const needed = new Set();
   inventoryIds = foods
     .filter(f => stock.has(f.id) || (isExtra(f) && needed.has(f.id)))
     .filter(f => f.id !== 'water')
@@ -2981,16 +3495,8 @@ function inventoryScreen() {
   };
   open(
     `<span class="eyebrow">UN PETIT TOUR DES PLACARDS</span><h2>Combien t’en reste-t-il ?</h2><p class="muted">Quantités utilisables dans l’état indiqué. ${profile(active)?.scale === false ? 'Les mesures donnent une estimation, à calibrer sur les emballages.' : 'Les unités suivent tes réglages de mesure.'} Tu peux laisser une quantité inconnue.</p><form id="inventory-form"><div class="inventory-grid">${inventoryIds
-      .filter(id => needed.has(id) || !grocery)
       .map(line)
-      .join('')}</div>${
-      grocery
-        ? `<details class="section"><summary>Les autres aliments présents (${inventoryIds.filter(id => !needed.has(id)).length})</summary><div class="inventory-grid">${inventoryIds
-            .filter(id => !needed.has(id))
-            .map(line)
-            .join('')}</div></details>`
-        : ''
-    }<button class="primary">Confirmer mon stock ${icon('check')}</button></form>`
+      .join('')}</div><button class="primary">Confirmer mon stock ${icon('check')}</button></form>`
   );
 }
 function transferScreen(id, mode, repeatDate) {
@@ -3058,8 +3564,12 @@ async function actionV4(a, b) {
       undoTask = null;
       $('#toast').style.display = 'none';
     }
-  } else if (a === 'shopping') openShopping();
-  else if (a === 'deduct-stock') await applyDeduction();
+  } else if (a === 'shopping') {
+    close();
+    pantryView = 'shopping';
+    route = 'pantry';
+    navigate(render);
+  } else if (a === 'deduct-stock') await applyDeduction(id === 'always');
   else if (a === 'push-on') {
     b.disabled = true;
     try {
@@ -3081,6 +3591,82 @@ async function actionV4(a, b) {
       localStorage.setItem('fuel-push-card', '1');
     } catch {}
     $('#push-card')?.remove();
+  } else if (a === 'qty-step') stepQuantity(id, Number(b.dataset.dir));
+  else if (a === 'food-sheet') {
+    await flushQuantities();
+    foodSheet(id);
+  } else if (a === 'cat-jump') {
+    const sec = app.querySelector(`.food-category[data-cat="${CSS.escape(id)}"]`);
+    if (sec) {
+      sec.open = true;
+      pantryCollapsed.delete(id);
+      sec.scrollIntoView({behavior: calm() ? 'instant' : 'smooth', block: 'start'});
+    }
+  } else if (a === 'auto-deduct') {
+    const on = !autoDeduct(active);
+    await setAutoDeduct(active, on);
+    pantry();
+    toast(
+      on
+        ? 'Chaque repas validé retirera ses ingrédients du stock (et les rendra si tu l’annules).'
+        : 'Le stock ne bougera plus tout seul : Fuel me te proposera de déduire.'
+    );
+  } else if (a === 'shop-add') {
+    const f = allFood(id);
+    const listed = !!shoppingState().manual?.[id];
+    await updateShopping(st => {
+      const manual = {...st.manual};
+      if (listed) delete manual[id];
+      else manual[id] = {foodId: id, addedAt: new Date().toISOString()};
+      const hidden = {...st.hidden};
+      delete hidden[id];
+      return {...st, manual, hidden};
+    });
+    haptic(10);
+    if (modal.open && $('#stock-sheet')) foodSheet(id);
+    if (route === 'pantry') pantry();
+    toast(listed ? (f?.name || 'Aliment') + ' retiré des courses.' : (f?.name || 'Aliment') + ' ajouté aux courses.');
+  } else if (a === 'shop-remove') {
+    await updateShopping(st => {
+      const manual = {...st.manual},
+        checked = {...st.checked},
+        hidden = {...st.hidden};
+      delete checked[id];
+      if (manual[id]) delete manual[id];
+      else hidden[id] = true;
+      for (const [k, m] of Object.entries(manual)) if (m?.foodId === id) delete manual[k];
+      return {...st, manual, checked, hidden};
+    });
+    pantry();
+  } else if (a === 'shop-done') await putAwayShopping();
+  else if (a === 'shop-copy') {
+    const text =
+      `Courses · chez ${name(active)}\n` +
+      shoppingRows()
+        .filter(r => !r.checked)
+        .map(r => {
+          const f = r.foodId ? allFood(r.foodId) : null;
+          return '• ' + (f?.name || r.text) + (r.g && f ? ' — ' + quantityText(r.foodId, r.g) : '');
+        })
+        .join('\n');
+    if (navigator.share) {
+      try {
+        await navigator.share({title: 'Courses Fuel me', text});
+        return true;
+      } catch (err) {
+        if (err?.name === 'AbortError') return true;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Liste copiée.');
+    } catch {
+      open(`<h2>Ta liste à copier</h2><textarea readonly rows="14">${e(text)}</textarea>`);
+    }
+  } else if (a === 'scan-restock') restockScan();
+  else if (a === 'restock-complete') {
+    const x = restockLog.find(l => l.code === id);
+    if (x) foodEditor('', x.prefill);
   } else if (a === 'cheer') {
     const me = session.user.id,
       other = partnerOf(me);
@@ -3112,7 +3698,6 @@ async function actionV4(a, b) {
     applyTheme();
     render();
   } else if (a === 'inventory') {
-    if (route !== 'planner') grocery = null;
     inventoryScreen();
   } else if (a === 'meal-transfer') transferScreen(id, b.dataset.mode);
   else if (a === 'relax') {
@@ -3120,33 +3705,69 @@ async function actionV4(a, b) {
     if (id === 'source') proteinFilter = 'all';
     if (id === 'search') search = '';
     ideas();
-  } else if (a === 'copy-shopping') {
-    const needs = groceryRows(),
-      text =
-        `Courses · ${name(grocery.profile)} · ${grocery.from} au ${grocery.to}\n` +
-        needs
-          .filter(n => n.toBuyG === null || n.toBuyG > 0)
-          .map(
-            n =>
-              `${allFood(n.id)?.name || n.id} : ${n.toBuyG === null ? 'stock à confirmer (besoin ' + quantityText(n.id, n.requiredG) + ')' : quantityText(n.id, n.toBuyG)}`
-          )
-          .join('\n');
-    try {
-      await navigator.clipboard.writeText(text);
-      toast('Liste copiée.');
-    } catch {
-      open(`<h2>Ta liste à copier</h2><textarea readonly rows="14">${e(text)}</textarea>`);
-    }
   } else return false;
   return true;
 }
 async function submitV4(form, fd) {
-  if (form.id === 'shopping-range') {
-    const from = String(fd.get('from')),
-      to = String(fd.get('to'));
-    shoppingNeeds([], [], active, from, to);
-    grocery = {...grocery, from, to};
-    shoppingScreen();
+  if (form.id === 'putaway-form') await submitPutAway(form);
+  else if (form.id === 'stock-form') {
+    const id = form.dataset.id,
+      f = allFood(id),
+      factor = Number(form.dataset.factor) || 1,
+      key = stockKey(active, id);
+    const raw = String(fd.get('qty') || '').trim(),
+      low = String(fd.get('low') || '').trim(),
+      expires = String(fd.get('expires') || '');
+    const g = raw === '' ? null : round(decimal(raw) * factor, 3),
+      lowG = low === '' ? null : round(decimal(low) * factor, 3);
+    if ((g !== null && !(g >= 0 && g <= 100000)) || (lowG !== null && !(lowG >= 0 && lowG <= 100000)))
+      throw Error('Vérifie les quantités.');
+    await flushQuantities();
+    const old = payload('stock', key) || {profile: active, foodId: id};
+    const next = {
+      ...old,
+      profile: active,
+      foodId: id,
+      habitual: true,
+      selected: g === null ? true : g > 0,
+      quantityG: g,
+      quantityUpdatedAt: new Date().toISOString()
+    };
+    if (g !== null && g > (Number(old.fullG) || 0)) next.fullG = g;
+    if (lowG === null) delete next.lowG;
+    else next.lowG = lowG;
+    if (expires && next.selected) {
+      next.expires = expires;
+      next.foodName = f?.name || '';
+    } else delete next.expires;
+    await save('stock', key, next);
+    stock = profileStock(pantryFoods(), rows, active);
+    close();
+    if (route === 'pantry') pantry();
+    else render();
+    toast((f?.name || 'Aliment') + ' mis à jour.');
+  } else if (form.id === 'shop-form') {
+    const text = String(fd.get('item') || '').trim();
+    if (!text) return true;
+    const match = pantryFoods().find(f => normalizeSearch(f.name) === normalizeSearch(text));
+    const k = match ? match.id : 'txt_' + crypto.randomUUID().slice(0, 8);
+    await updateShopping(st => {
+      const hidden = {...st.hidden};
+      delete hidden[k];
+      return {
+        ...st,
+        hidden,
+        manual: {
+          ...st.manual,
+          [k]: match
+            ? {foodId: match.id, addedAt: new Date().toISOString()}
+            : {text: text.slice(0, 80), addedAt: new Date().toISOString()}
+        }
+      };
+    });
+    haptic(10);
+    pantry();
+    $('#shop-form input')?.focus();
   } else if (form.id === 'inventory-form') {
     const owner = active;
     for (const id of inventoryIds) {
@@ -3182,12 +3803,9 @@ async function submitV4(form, fd) {
     });
     await commitItems(changes);
     stock = profileStock(foods.filter(isIngredient), rows, active);
-    if (grocery) shoppingScreen();
-    else {
-      close();
-      pantry();
-      toast('Quantités enregistrées.');
-    }
+    close();
+    if (route === 'pantry') pantry();
+    toast('Quantités enregistrées.');
   } else if (form.id === 'transfer-form') {
     const id = form.dataset.id,
       p = payload('meal', id),

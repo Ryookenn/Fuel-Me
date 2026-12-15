@@ -517,3 +517,123 @@ dialog.is-closing::backdrop{animation:backdrop-out .22s ease-in forwards}
  .nav-indicator{width:calc((100% - 12px)/5);height:100%;border-radius:16px;background:linear-gradient(180deg,var(--primary-top),var(--primary-bottom));box-shadow:inset 0 1px 0 #ffffff26,0 6px 14px -4px #173e3566;transform:translate3d(calc(var(--i,0) * (100% + 3px)),0,0)}
  .nav-link.active{color:#f5f6e9}
 }
+
+/* ——— Fuel me 7.2 : Aliments lisibles, quantités en un geste, courses permanentes ——— */
+.pantry-tabs{display:flex;width:100%;max-width:640px;margin:6px 0 16px;flex-wrap:nowrap}
+.pantry-tabs button{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;font-size:14px;min-width:0;flex:1 1 auto;white-space:nowrap}
+.tab-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:#173e3512;font-size:11px;font-weight:700}
+.tab-count.is-warm{background:#e7794b;color:#fff}
+.pantry-tools{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.pantry-tools .search-field{flex:1;margin:0}
+.pantry-tools .icon-button{width:48px;min-width:48px;height:48px;padding:0;border-radius:14px}
+.sort-select select{min-height:48px;padding:10px 30px 10px 12px;font-size:13px;border-radius:14px}
+.cat-chips{position:sticky;top:var(--sticky-top,86px);z-index:3;margin:0 -4px 6px;padding:6px 4px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.cat-chips .chip{font-size:13px!important;min-height:36px}
+.food-category{margin:14px 0 6px;scroll-margin-top:150px}
+.food-category>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:10px 2px;cursor:pointer}
+.food-category>summary::-webkit-details-marker{display:none}
+.food-category>summary h3{margin:0;font-size:18px}
+.cat-count{font-size:12px;color:var(--muted);font-weight:600}
+.cat-chevron{width:16px;height:16px;margin-left:auto;color:var(--muted);transform:rotate(90deg);transition:transform .3s var(--spring)}
+.food-category:not([open]) .cat-chevron{transform:none}
+.stock-rows{display:grid;gap:8px}
+.stock-rows.flat{margin-top:6px}
+.stock-row{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 8px;border-radius:18px;background:var(--surface);border:1px solid #e9ebe2;box-shadow:var(--shadow-1);transition:background .25s,border-color .25s}
+.stock-row:not(.in-stock){background:transparent;box-shadow:none;border-style:dashed}
+.stock-row:not(.in-stock) .stock-main strong{color:var(--muted)}
+.stock-toggle{flex:0 0 40px;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:var(--tonal);border:0;color:var(--tonal-ink);box-shadow:none}
+.stock-toggle .icon{width:18px;height:18px}
+.stock-row.in-stock .stock-toggle{background:linear-gradient(180deg,#5f9273,#4a7a5e);color:#fff;box-shadow:inset 0 1px 0 #ffffff33}
+.stock-main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:4px 2px;min-height:44px;background:transparent!important;border:0!important;box-shadow:none!important;text-align:left;border-radius:10px}
+.stock-main:active{transform:scale(.98)}
+.stock-main strong{font-size:15px;line-height:1.25;font-weight:650;overflow-wrap:anywhere}
+.stock-sub{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:12px;color:var(--muted);font-weight:500}
+.tag{display:inline-flex;align-items:center;padding:1px 7px;border-radius:99px;background:#173e350d;font-size:11px;font-weight:600;color:var(--muted)}
+.tag-warm{background:#fff1e6;color:#b45a2b}
+.tag-alert{background:#fde7e2;color:#b2412a}
+.gauge{display:block;width:100%;max-width:220px;height:5px;border-radius:99px;background:var(--track);overflow:hidden;margin-top:2px}
+.gauge i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#6c9c7e,#4a7a5e);transition:width .5s var(--out)}
+.is-low .gauge i{background:linear-gradient(90deg,#f0a173,#e7794b)}
+.gauge.big{height:8px;max-width:none;margin-top:8px}
+.stepper{display:flex;gap:4px;flex:0 0 auto}
+.stepper button{width:40px;height:40px;min-height:40px;padding:0;border-radius:12px;background:var(--tonal);border:0;color:var(--tonal-ink);box-shadow:none}
+.stepper button:active{transform:scale(.86)}
+.stepper .icon{width:18px;height:18px}
+.stepper.big button{width:52px;height:52px;min-height:52px;border-radius:16px}
+.quiet-pill{border-radius:99px;background:var(--tonal);border:0;color:var(--tonal-ink);box-shadow:none;min-height:36px;padding:6px 12px;font-size:12px;gap:4px}
+.quiet-pill .icon{width:14px;height:14px}
+.quiet-pill.is-added,.is-added{background:#dcebd3;color:#3e6b4c}
+/* Fiche aliment */
+.sheet-qty{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px;border-radius:20px;background:var(--surface);border:1px solid #e9ebe2;margin:4px 0 12px}
+.sheet-qty>div:first-child{flex:1;min-width:0}
+.sheet-qty span.muted{display:block;font-size:12px}
+.sheet-qty strong{display:block;font:800 22px/1.2 Manrope,system-ui;margin-top:2px}
+.sheet-actions-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.sheet-actions-row button{font-size:14px;padding:10px 12px}
+#stock-form{display:grid;gap:10px;padding:16px;border-radius:20px;background:var(--soft);margin-bottom:18px}
+.sheet-values h3,.sheet-ideas h3{font-size:17px;margin:6px 0 10px}
+.value-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.value-grid>div{padding:12px;border-radius:16px;background:var(--surface);border:1px solid #e9ebe2}
+.value-grid span{display:block;font-size:11px;color:var(--muted)}
+.value-grid strong{display:block;font:800 18px/1.3 Manrope,system-ui}
+.value-grid small{font-size:12px;color:var(--muted)}
+.idea-list,.antiwaste-ideas{display:grid;gap:6px;margin-bottom:12px}
+.idea-line{display:flex;align-items:center;gap:8px;justify-content:space-between;text-align:left;padding:12px 14px;border-radius:14px;min-height:48px;font-size:14px}
+.idea-line>span{flex:1;min-width:0;font-weight:650}
+.idea-line small{font-size:11px;color:var(--muted);font-weight:500}
+.idea-line .icon{width:16px;height:16px;color:var(--muted)}
+/* Courses */
+.shop-add-form{display:flex;gap:8px;margin-bottom:8px}
+.shop-add-form .search-field{flex:1 1 auto;min-width:0;margin:0}
+.shop-add-form .search-field input{width:100%}
+.shop-add-form>button.primary{flex:0 0 52px;width:52px;min-width:52px;max-width:52px;padding:0;margin:0}
+.shop-meta{display:flex;justify-content:flex-end;margin-bottom:6px}
+.shop-meta label{display:flex;align-items:center;gap:8px;font-size:12px}
+.shop-meta select{min-height:38px;padding:6px 28px 6px 10px;font-size:13px;width:auto}
+.shop-group h3{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:16px 2px 8px}
+.shop-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.shop-row{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 4px;border-radius:16px;background:var(--surface);border:1px solid #e9ebe2;transition:opacity .3s,background .3s}
+.shop-row label{flex:1;display:flex;align-items:center;gap:12px;padding:8px;cursor:pointer;min-width:0;font-size:inherit;color:inherit}
+.shop-row input{position:absolute;opacity:0;pointer-events:none}
+.shop-box{flex:0 0 26px;height:26px;border-radius:9px;border:2px solid #c5d1bd;display:flex;align-items:center;justify-content:center;color:transparent;transition:background .2s,border-color .2s,transform .4s var(--spring)}
+.shop-box .icon{width:16px;height:16px}
+.shop-row input:checked+.shop-box{background:#4a7a5e;border-color:#4a7a5e;color:#fff;transform:scale(1.08)}
+.shop-row input:focus-visible+.shop-box{outline:3px solid #e7794ba0;outline-offset:2px}
+.shop-copy{display:flex;flex-direction:column;min-width:0}
+.shop-copy strong{font-size:15px;font-weight:650}
+.shop-copy small{font-size:12px;color:var(--muted)}
+.shop-row.is-checked{background:transparent;opacity:.65}
+.shop-row.is-checked strong{text-decoration:line-through;text-decoration-color:#4a7a5e88}
+.shop-remove{width:36px;height:36px;min-height:36px;padding:0;border:0;background:transparent;box-shadow:none;color:var(--muted)}
+.shop-remove .icon{width:15px;height:15px}
+.shop-actions{display:grid;gap:8px;margin:18px 0 6px}
+.shop-empty>.icon{width:30px;height:30px;color:var(--p)}
+.putaway-line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--ink)}
+.putaway-line strong{font-weight:650}
+.putaway-line .input-unit{display:flex;align-items:center;gap:6px;flex:0 0 150px}
+.putaway-line input{min-height:42px;text-align:right}
+.putaway-line small{color:var(--muted);font-size:12px;max-width:70px}
+#putaway-form{display:grid;gap:4px}
+#putaway-form .primary{margin-top:14px}
+/* Rangement en scannant */
+.restock-log{list-style:none;padding:0;margin:12px 0;display:grid;gap:6px}
+.restock-log li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--surface);border:1px solid #e9ebe2;animation:card-in .4s var(--spring)}
+.restock-log li>span{flex:1;display:flex;flex-direction:column}
+.restock-log li small{color:var(--muted);font-size:12px}
+.restock-log li>.icon{width:18px;height:18px;color:#4a7a5e}
+.restock-log li.todo>.icon{color:#e7794b}
+/* Anti-gaspi */
+.antiwaste-card{padding:18px;margin-bottom:14px;background:linear-gradient(135deg,#f3f8ee,var(--surface));border-color:#dfe9d6}
+.antiwaste-head{display:flex;gap:12px;align-items:flex-start}
+.antiwaste-head>.icon{flex:0 0 22px;width:22px;height:22px;color:#4a7a5e;margin-top:2px}
+.antiwaste-head p{margin:4px 0 10px;font-size:14px}
+.text-link{display:inline;min-height:0;padding:0;border:0;background:none!important;box-shadow:none!important;color:var(--ink);font-weight:700;text-decoration:underline;text-decoration-color:#4a7a5e66;text-underline-offset:3px}
+@media(max-width:900px){.cat-chips{--sticky-top:76px}}
+@media(max-width:650px){
+ .cat-chips{--sticky-top:71px;margin:0 -18px 6px;padding:6px 18px}
+ .pantry-tabs button{font-size:13px;padding:9px 3px;gap:3px;letter-spacing:-.1px}
+ .tab-count{min-width:18px;height:18px;font-size:10px;padding:0 5px}
+ .sort-select select{max-width:118px}
+ .stepper button{width:38px;height:38px;min-height:38px}
+}
+@media(min-width:1100px){.stock-rows:not(.flat){grid-template-columns:repeat(2,minmax(0,1fr))}.stock-rows.flat{grid-template-columns:repeat(2,minmax(0,1fr))}}

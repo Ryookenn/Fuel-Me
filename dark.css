@@ -251,6 +251,29 @@
 :root[data-theme=dark] .photo-scan.nudge{color:#121212}
 :root[data-theme=dark] .nav-indicator{background:#263019}
 @media(max-width:900px){:root[data-theme=dark] .nav-link.active{color:#282a14}}
+:root[data-theme=dark] .tab-count{background:#b6dcd312}
+:root[data-theme=dark] .tab-count.is-warm{background:#e7794b;color:#121212}
+:root[data-theme=dark] .stock-row{border:1px solid #2b2e20}
+:root[data-theme=dark] .stock-row.in-stock .stock-toggle{background:linear-gradient(180deg,#6c9f80,#80b295);color:#121212}
+:root[data-theme=dark] .tag{background:#b6dcd30d}
+:root[data-theme=dark] .tag-warm{background:#271b13;color:#b45a2b}
+:root[data-theme=dark] .tag-alert{background:#2a1814;color:#b2412a}
+:root[data-theme=dark] .gauge i{background:linear-gradient(90deg,#649476,#80b295)}
+:root[data-theme=dark] .is-low .gauge i{background:linear-gradient(90deg,#f0a173,#e7794b)}
+:root[data-theme=dark] .quiet-pill.is-added,:root[data-theme=dark] .is-added{background:#293d1d;color:#8cbd9b}
+:root[data-theme=dark] .sheet-qty{border:1px solid #2b2e20}
+:root[data-theme=dark] .value-grid>div{border:1px solid #2b2e20}
+:root[data-theme=dark] .shop-row{border:1px solid #2b2e20}
+:root[data-theme=dark] .shop-box{border:2px solid #404e36}
+:root[data-theme=dark] .shop-row input:checked+.shop-box{background:#80b295;border-color:#80b295;color:#121212}
+:root[data-theme=dark] .shop-row input:focus-visible+.shop-box{outline:3px solid #e7794ba0}
+:root[data-theme=dark] .shop-row.is-checked strong{text-decoration-color:#80b29588}
+:root[data-theme=dark] .restock-log li{border:1px solid #2b2e20}
+:root[data-theme=dark] .restock-log li>.icon{color:#80b295}
+:root[data-theme=dark] .restock-log li.todo>.icon{color:#e7794b}
+:root[data-theme=dark] .antiwaste-card{background:linear-gradient(135deg,#1c2612,var(--surface));border-color:#2c3a1f}
+:root[data-theme=dark] .antiwaste-head>.icon{color:#80b295}
+:root[data-theme=dark] .text-link{text-decoration-color:#80b29566}
 /* ——— Retouches manuelles du thème sombre ——— */
 :root[data-theme=dark]{color-scheme:dark;--bg:#0f1714;--surface:#16211d;--white:#1b2823;--ink:#e3ece6;--muted:#93a39a;--line:#26352f;--soft:#1f2d28;--sage:#243630;--track:#26352f;--chip-active:#24372f;--menu:#1b2823;--shadow:0 8px 32px #0006;--shadow-raised:0 18px 50px #0008}
 :root[data-theme=dark] body{background:var(--bg);color:var(--ink)}
@@ -296,3 +319,22 @@
 :root[data-theme=dark] .nav-indicator{background:var(--chip-active)}
 :root[data-theme=dark] .nav-link.active{color:var(--ink)!important}
 @media(max-width:900px){:root[data-theme=dark] .nav-indicator{background:linear-gradient(180deg,var(--primary-top),var(--primary-bottom))}:root[data-theme=dark] .nav-link.active{color:#fff!important}}
+/* 7.2 : Aliments et courses. */
+:root[data-theme=dark] .tab-count{background:#ffffff14}
+:root[data-theme=dark] .tab-count.is-warm{background:#c9643a;color:#fff}
+:root[data-theme=dark] .stock-row,:root[data-theme=dark] .shop-row,:root[data-theme=dark] .value-grid>div,:root[data-theme=dark] .sheet-qty,:root[data-theme=dark] .restock-log li{background:var(--surface);border-color:#26352f}
+:root[data-theme=dark] .stock-row:not(.in-stock),:root[data-theme=dark] .shop-row.is-checked{background:transparent}
+:root[data-theme=dark] .stock-row.in-stock .stock-toggle{background:linear-gradient(180deg,#4f8a68,#3d7257);color:#fff}
+:root[data-theme=dark] .stock-toggle,:root[data-theme=dark] .stepper button,:root[data-theme=dark] .quiet-pill{background:var(--tonal);color:var(--tonal-ink)}
+:root[data-theme=dark] .quiet-pill.is-added,:root[data-theme=dark] .is-added{background:#24402f;color:#cfe3d6}
+:root[data-theme=dark] .tag{background:#ffffff10;color:var(--muted)}
+:root[data-theme=dark] .tag-warm{background:#3a2418;color:#f3b48f}
+:root[data-theme=dark] .tag-alert{background:#3d1e18;color:#f2a493}
+:root[data-theme=dark] .gauge i{background:linear-gradient(90deg,#5d9a76,#4a8565)}
+:root[data-theme=dark] .is-low .gauge i{background:linear-gradient(90deg,#e8835a,#c9643a)}
+:root[data-theme=dark] .shop-box{border-color:#3a4c44}
+:root[data-theme=dark] .shop-row input:checked+.shop-box{background:#4a8565;border-color:#4a8565}
+:root[data-theme=dark] #stock-form{background:#131d19}
+:root[data-theme=dark] .antiwaste-card{background:linear-gradient(135deg,#1a2a22,var(--surface));border-color:#26352f}
+:root[data-theme=dark] .text-link{color:var(--ink)!important}
+:root[data-theme=dark] .cat-chips{background:#0f1714e6}

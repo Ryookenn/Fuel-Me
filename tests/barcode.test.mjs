@@ -12,7 +12,7 @@ test('la clé de contrôle des codes-barres est vérifiée', () => {
 test('une fiche Open Food Facts devient un aliment pour 100 g', () => {
   const food = toFood({product_name_fr: 'Skyr nature', brands: 'Marque, Autre', product_quantity: 450,
     nutriments: {'energy-kcal_100g': 63, proteins_100g: 11, carbohydrates_100g: 4.04, fat_100g: 0.2}}, '3017620422003');
-  assert.deepEqual(food, {name: 'Skyr nature — Marque', p: 11, c: 4, f: 0.2, kcal: 63, unit: 'paquet', grams: 450,
+  assert.deepEqual(food, {name: 'Skyr nature — Marque', p: 11, c: 4, f: 0.2, kcal: 63, unit: 'paquet', grams: 450, packG: 450,
     source: 'Open Food Facts · 3017620422003', barcode: '3017620422003', complete: true});
 });
 
