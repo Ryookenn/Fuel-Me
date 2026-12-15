@@ -384,19 +384,7 @@ button.primary .icon,button.accent .icon{transition:transform .4s var(--spring)}
 body[data-auth=yes] header{transition:box-shadow .25s,background .25s}
 body.is-scrolled[data-auth=yes] header{box-shadow:0 6px 24px -12px #173e3530;background:#f8f7f2cc;backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px)}
 /* Navigation : l’onglet choisi rebondit. */
-.nav-link.pop .nav-icon{animation:nav-pop .5s var(--spring)}
-@keyframes nav-pop{0%{transform:scale(.7)}60%{transform:scale(1.15)}100%{transform:none}}
-@media(max-width:900px){body[data-auth=yes] #nav{box-shadow:0 2px 6px #173e3510,0 16px 44px #173e3524;backdrop-filter:saturate(1.6) blur(20px);-webkit-backdrop-filter:saturate(1.6) blur(20px)}.nav-link.active{background:linear-gradient(180deg,var(--primary-top),var(--primary-bottom));box-shadow:inset 0 1px 0 #ffffff26,0 6px 14px -4px #173e3566}}
-/* Transitions entre écrans. */
-main{view-transition-name:page}
-::view-transition-old(page){animation:vt-out .16s ease-in both}
-::view-transition-new(page){animation:vt-in .34s var(--out) both}
-[data-nav=back]::view-transition-old(page){animation-name:vt-out-back}
-[data-nav=back]::view-transition-new(page){animation-name:vt-in-back}
-@keyframes vt-out{to{opacity:0;transform:translateX(-16px)}}
-@keyframes vt-in{from{opacity:0;transform:translateX(22px)}}
-@keyframes vt-out-back{to{opacity:0;transform:translateX(16px)}}
-@keyframes vt-in-back{from{opacity:0;transform:translateX(-22px)}}
+@media(max-width:900px){body[data-auth=yes] #nav{box-shadow:0 2px 6px #173e3510,0 16px 44px #173e3524;backdrop-filter:saturate(1.6) blur(20px);-webkit-backdrop-filter:saturate(1.6) blur(20px)}}
 /* Fiches : ouverture souple, fermeture glissée, tirer vers le bas pour fermer. */
 dialog[open]{animation:modal-pop .38s var(--spring)}
 @keyframes modal-pop{from{opacity:0;transform:translateY(18px) scale(.97)}}
@@ -518,3 +506,14 @@ dialog.is-closing::backdrop{animation:backdrop-out .22s ease-in forwards}
 .scan-tip{font-size:12px;margin:10px 0 18px}
 .menu-panel button{box-shadow:none!important;text-align:left;justify-content:flex-start;min-height:46px}
 .menu-panel button{box-shadow:none!important;text-align:left;justify-content:flex-start;min-height:46px}
+
+/* Barre d’onglets : une pastille unique glisse vers l’onglet choisi ; la barre ne clignote jamais. */
+#nav{transform:translateZ(0)}
+.nav-links{position:relative;isolation:isolate}
+.nav-indicator{position:absolute;z-index:-1;left:0;top:0;width:100%;height:52px;border-radius:14px;background:#eaf0e2;transform:translate3d(0,calc(var(--i,0) * (52px + 8px)),0);transition:transform .42s var(--spring);pointer-events:none}
+.nav-link,.nav-link.active{background:transparent!important;border-color:transparent!important;box-shadow:none!important;transition:color .25s,transform .5s var(--spring)}
+.nav-link .icon{transition:none}
+@media(max-width:900px){
+ .nav-indicator{width:calc((100% - 12px)/5);height:100%;border-radius:16px;background:linear-gradient(180deg,var(--primary-top),var(--primary-bottom));box-shadow:inset 0 1px 0 #ffffff26,0 6px 14px -4px #173e3566;transform:translate3d(calc(var(--i,0) * (100% + 3px)),0,0)}
+ .nav-link.active{color:#f5f6e9}
+}

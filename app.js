@@ -405,23 +405,45 @@ function shell() {
   $('#page-context').textContent = current;
   const t = daily();
   const navRoute = route === 'favorites' ? 'ideas' : route;
-  queueMicrotask(() => (navShown = navRoute));
-  $('#nav').innerHTML =
-    `<a class="nav-brand" href="#" data-action="route" data-route="today">Fuel me<span>●</span></a><span class="nav-caption">TON QUOTIDIEN</span><div class="nav-links">${[
-      ['today', 'home', 'Aujourd’hui'],
-      ['ideas', 'spark', 'Idées'],
-      ['planner', 'calendar', 'Planning'],
-      ['pantry', 'pantry', 'Aliments'],
-      ['profiles', 'user', 'Profil']
-    ]
-      .map(([r, i, n]) => {
-        const on = route === r || (r === 'ideas' && route === 'favorites');
-        return `<button data-action="route" data-route="${r}" class="nav-link ${on ? 'active' : ''} ${on && navShown !== r ? 'pop' : ''}" ${on ? 'aria-current="page"' : ''}><span class="nav-icon">${icon(i)}</span><span class="nav-label">${n}</span>${icon('chevron', 'nav-chevron')}</button>`;
-      })
-      .join(
-        ''
-      )}</div><div class="nav-bottom"><div class="nav-profile"><span class="account-avatar">${e(name(active).slice(0, 1).toUpperCase())}</span><div><strong>${e(name(active))}</strong><small>${t ? fmtKcal(t.kcal) + ' kcal · repère / jour' : 'Ton énergie, à ton rythme'}</small></div></div><span class="nav-footnote">Un peu de préparation.<br>Beaucoup de bonnes habitudes.</span></div>`;
+  // La barre n’est reconstruite que si son contenu change : changer d’onglet ne fait que déplacer la pastille.
+  const html = `<a class="nav-brand" href="#" data-action="route" data-route="today">Fuel me<span>●</span></a><span class="nav-caption">TON QUOTIDIEN</span><div class="nav-links"><span class="nav-indicator" aria-hidden="true"></span>${navTabs
+    .map(
+      ([r, i, n]) =>
+        `<button data-action="route" data-route="${r}" class="nav-link"><span class="nav-icon">${icon(i)}</span><span class="nav-label">${n}</span>${icon('chevron', 'nav-chevron')}</button>`
+    )
+    .join(
+      ''
+    )}</div><div class="nav-bottom"><div class="nav-profile"><span class="account-avatar">${e(name(active).slice(0, 1).toUpperCase())}</span><div><strong>${e(name(active))}</strong><small>${t ? fmtKcal(t.kcal) + ' kcal · repère / jour' : 'Ton énergie, à ton rythme'}</small></div></div><span class="nav-footnote">Un peu de préparation.<br>Beaucoup de bonnes habitudes.</span></div>`;
+  const nav = $('#nav');
+  if (nav.dataset.html !== html) {
+    nav.innerHTML = html;
+    nav.dataset.html = html;
+  }
+  const index = navTabs.findIndex(([r]) => r === navRoute);
+  nav.querySelector('.nav-links').style.setProperty('--i', Math.max(0, index));
+  nav.querySelector('.nav-indicator').hidden = index < 0;
+  for (const link of nav.querySelectorAll('.nav-link')) {
+    const on = link.dataset.route === navRoute;
+    link.classList.toggle('active', on);
+    if (on) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+    if (on && navShown && navShown !== navRoute && !calm())
+      link
+        .querySelector('.nav-icon')
+        .animate([{transform: 'scale(.75)'}, {transform: 'scale(1.12)'}, {transform: 'none'}], {
+          duration: 420,
+          easing: 'cubic-bezier(.34,1.56,.64,1)'
+        });
+  }
+  navShown = navRoute;
 }
+const navTabs = [
+  ['today', 'home', 'Aujourd’hui'],
+  ['ideas', 'spark', 'Idées'],
+  ['planner', 'calendar', 'Planning'],
+  ['pantry', 'pantry', 'Aliments'],
+  ['profiles', 'user', 'Profil']
+];
 
 // Bandeau de félicitations éphémère, en haut de l’écran.
 function cheerPill(text) {
@@ -434,13 +456,24 @@ function cheerPill(text) {
   setTimeout(() => pill.classList.add('is-leaving'), 2800);
   setTimeout(() => pill.remove(), 3200);
 }
-// Transitions entre écrans : fondu glissé quand le navigateur le permet (Chrome, Safari 18+).
+// Transitions entre écrans : le nouvel écran s’affiche tout de suite et glisse légèrement en place.
+// Seul le contenu bouge : l’en-tête et la barre d’onglets restent fixes.
 const navOrder = r => ['today', 'ideas', 'favorites', 'planner', 'pantry', 'profiles'].indexOf(r);
+let pageAnimation = null;
 function navigate(update, direction = 'forward') {
-  if (!document.startViewTransition || calm()) return update();
-  document.documentElement.dataset.nav = direction;
-  const t = document.startViewTransition(update);
-  t.finished.finally(() => delete document.documentElement.dataset.nav);
+  pageAnimation?.cancel();
+  window.scrollTo({top: 0, behavior: 'instant'});
+  update();
+  if (calm() || !app.animate) return;
+  const x = direction === 'back' ? -14 : 14;
+  pageAnimation = app.animate(
+    [
+      {opacity: 0, transform: `translate3d(${x}px,0,0)`},
+      {opacity: 1, transform: 'none'}
+    ],
+    {duration: 240, easing: 'cubic-bezier(.22,1,.36,1)'}
+  );
+  pageAnimation.finished.then(() => (pageAnimation = null)).catch(() => {});
 }
 function profileSelect() {
   return `<label class="profile-select"><span>Le profil</span><select id="active-profile">${members.map(m => `<option value="${m.user_id}" ${active === m.user_id ? 'selected' : ''}>${e(name(m.user_id))}</option>`).join('')}</select></label>`;
@@ -2100,13 +2133,8 @@ document.addEventListener('click', async ev => {
       const from = route;
       route = b.dataset.route;
       haptic(8);
-      navigate(
-        () => {
-          render();
-          window.scrollTo({top: 0});
-        },
-        navOrder(route) < navOrder(from) ? 'back' : 'forward'
-      );
+      if (route === from) window.scrollTo({top: 0, behavior: 'smooth'});
+      else navigate(render, navOrder(route) < navOrder(from) ? 'back' : 'forward');
     } else if (a === 'refresh') {
       await reload();
       render();

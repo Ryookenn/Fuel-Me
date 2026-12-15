@@ -1,7 +1,7 @@
 /* ——— Retouches manuelles du thème sombre ——— */
 :root[data-theme=dark]{color-scheme:dark;--bg:#0f1714;--surface:#16211d;--white:#1b2823;--ink:#e3ece6;--muted:#93a39a;--line:#26352f;--soft:#1f2d28;--sage:#243630;--track:#26352f;--chip-active:#24372f;--menu:#1b2823;--shadow:0 8px 32px #0006;--shadow-raised:0 18px 50px #0008}
 :root[data-theme=dark] body{background:var(--bg);color:var(--ink)}
-:root[data-theme=dark] button.primary,:root[data-theme=dark] .nav-link.active,:root[data-theme=dark] .day-strip [aria-pressed=true]{background:#2c6a57!important;border-color:#2c6a57!important;color:#fff!important}
+:root[data-theme=dark] button.primary,:root[data-theme=dark] .day-strip [aria-pressed=true]{background:#2c6a57!important;border-color:#2c6a57!important;color:#fff!important}
 :root[data-theme=dark] button.primary:hover{background:#357a64!important}
 :root[data-theme=dark] input,:root[data-theme=dark] select,:root[data-theme=dark] textarea{background:#131d19;color:var(--ink);border-color:#2b3b35}
 :root[data-theme=dark] input::placeholder{color:#6f8078}
@@ -17,7 +17,7 @@
 :root[data-theme=dark] #toast{background:#e3ece6;color:#0f1714}
 /* 7.1 : boutons, puces, cartes de récompense. */
 :root[data-theme=dark]{--tonal:#22352d;--tonal-ink:#cfe3d6;--primary-top:#33765f;--primary-bottom:#25584a;--accent-top:#e8835a;--accent-bottom:#c9643a;--shadow-1:0 1px 2px #0005,0 3px 10px #0003;--shadow-2:0 2px 4px #0006,0 12px 30px #0005}
-:root[data-theme=dark] button.primary,:root[data-theme=dark] .nav-link.active{background:linear-gradient(180deg,var(--primary-top),var(--primary-bottom))!important}
+:root[data-theme=dark] button.primary{background:linear-gradient(180deg,var(--primary-top),var(--primary-bottom))!important}
 :root[data-theme=dark] button.secondary,:root[data-theme=dark] .secondary-button{background:var(--tonal);color:var(--tonal-ink);border-color:transparent}
 :root[data-theme=dark] .chip.active,:root[data-theme=dark] .push-slots label.chip:has(input:checked){background:#2c6a57!important;border-color:#2c6a57!important;color:#fff!important}
 :root[data-theme=dark] .today-hero{background:radial-gradient(120% 140% at 0% 0%,#2a2119 0%,var(--surface) 55%);border-color:#2a3530}
@@ -40,3 +40,6 @@
 :root[data-theme=dark] .recap-best{color:#dfe9e2!important}
 :root[data-theme=dark] .recap-best strong{color:#fff!important}
 :root[data-theme=dark] .recap-card .close{background:#ffffff18!important;color:#fff!important;border-color:transparent!important}
+:root[data-theme=dark] .nav-indicator{background:var(--chip-active)}
+:root[data-theme=dark] .nav-link.active{color:var(--ink)!important}
+@media(max-width:900px){:root[data-theme=dark] .nav-indicator{background:linear-gradient(180deg,var(--primary-top),var(--primary-bottom))}:root[data-theme=dark] .nav-link.active{color:#fff!important}}
